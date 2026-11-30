@@ -260,18 +260,44 @@ test('seventh successful day schedules exactly one rest day and then resumes at 
   const resumed = run({ store: seventh.store, time: '2026-11-13T03:30:00Z', continueDay: 0 });
   assert(resumed.calls.some(r => r.path === SIGN));
   assert.equal(JSON.parse(resumed.store[STATE]).cycleCount, 1);
-  assert(!JSON.parse(resumed.store[STATE]).restDay);
+  assert.equal(JSON.parse(resumed.store[STATE]).restDay, '2026-11-12');
 });
 
-test('a server streak of at least seven pauses submissions until the API resets', () => {
+test('an old seven-day total cannot extend a completed rest or shorten the next cycle', () => {
   for (const continueDay of [7, 10, '7']) {
     const first = run({ continueDay });
     assert.deepEqual(first.calls.map(r => r.path), [CHECK, DETAIL]);
-    assert.equal(JSON.parse(first.store[STATE]).restDay, '2026-11-11');
-    const next = run({ store: first.store, time: '2026-11-12T03:30:00Z', continueDay });
+    for (let i = 1; i <= 8; i++) {
+      const time = new RealDate(RealDate.UTC(2026, 10, 11 + i, 3, 30)).toISOString();
+      const next = run({ store: first.store, time, continueDay });
+      assert.equal(next.calls.some(r => r.path === SIGN), i <= 7);
+      if (i <= 7) assert.equal(JSON.parse(first.store[STATE]).cycleCount, i);
+    }
+  }
+});
+
+test('the last server check-in date reveals a missed day even without a local rest record', () => {
+  const prior = run({ continueDay: 5 });
+  const response = { data: { m: 1, d: { ContinueDay: 7, EndTime: '2026/11/11 18:01:00' } } };
+  const next = run({ store: prior.store, time: '2026-11-13T03:30:00Z', answer: path => path === DETAIL ? response : null });
+  assert.deepEqual(next.calls.map(r => r.path), [CHECK, DETAIL, RULE, SIGN]);
+  assert.equal(JSON.parse(next.store[STATE]).cycleCount, 1);
+});
+
+test('a server check-in on the rest day overrides the local assumption', () => {
+  const rest = run({ continueDay: 7 });
+  const next = run({ store: rest.store, time: '2026-11-12T03:30:00Z',
+    answer: path => path === DETAIL ? { data: { m: 1, d: { ContinueDay: 8, EndTime: '2026/11/11 12:01:00' } } } : null });
+  assert.deepEqual(next.calls.map(r => r.path), [CHECK, DETAIL]);
+});
+
+test('a manual check-in after resting starts day one and repeated checks keep that count', () => {
+  const rest = run({ continueDay: 7 });
+  for (let i = 0; i < 2; i++) {
+    const next = run({ store: rest.store, time: '2026-11-12T06:00:00Z', continueDay: 8,
+      answer: path => path === CHECK ? { data: { m: 2054, d: { IsCheckIn: true } } } : null });
     assert.deepEqual(next.calls.map(r => r.path), [CHECK, DETAIL]);
-    const reset = run({ store: next.store, time: '2026-11-13T03:30:00Z', continueDay: 0 });
-    assert.equal(JSON.parse(reset.store[STATE]).cycleCount, 1);
+    assert.equal(JSON.parse(next.store[STATE]).cycleCount, 1);
   }
 });
 

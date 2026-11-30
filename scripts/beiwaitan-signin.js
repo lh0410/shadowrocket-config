@@ -177,13 +177,38 @@
     return count;
   }
 
+  function currentStreak(detail, day, signedToday) {
+    var serverCount = countDays(detail.ContinueDay);
+    var match = typeof detail.EndTime === "string" &&
+      /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?: \d{1,2}:\d{2}:\d{2})?$/.exec(detail.EndTime);
+    var endDay = match && [match[1], ("0" + match[2]).slice(-2), ("0" + match[3]).slice(-2)].join("-");
+    if (endDay && (!isFinite(Date.parse(endDay + "T00:00:00Z")) || !validDay(endDay))) { endDay = null; }
+
+    var yesterday = dayAfter(day, -1);
+    if (!signedToday && endDay && endDay < yesterday) {
+      // 服务端最后一次签到早于昨天，昨天是可确认的断签日。
+      state.restDay = yesterday;
+    } else if (endDay && endDay === state.restDay && endDay < day) {
+      // 其他设备或手动签到可能覆盖本机计划的停签日。
+      delete state.restDay;
+    }
+    var count = serverCount;
+    if (state.restDay && state.restDay < day) {
+      var elapsedDays = (Date.parse(day + "T00:00:00Z") - Date.parse(state.restDay + "T00:00:00Z")) / 86400000;
+      count = Math.min(serverCount, elapsedDays - (signedToday ? 0 : 1));
+    }
+    log("接口连续天数=" + serverCount + "，最后签到日期=" + (endDay || "未知") +
+      "，停签日期=" + (state.restDay || "无") + "，本次连续天数=" + count);
+    return count;
+  }
+
   function markDone(status, day, count) {
     state.day = day;
     state.status = status;
     state.cycleDay = day;
     state.cycleCount = count;
     if (count >= 7) { state.restDay = dayAfter(day, 1); }
-    else { delete state.restDay; }
+    else if (state.restDay > day) { delete state.restDay; }
     save();
   }
 
@@ -269,7 +294,7 @@
     post(CHECK, {MallId: 11949, IsCheckMemberCard: true}, function (checked) {
       if (checked.IsCheckIn === true) {
         post(DETAIL, {MallID: 11949}, function (detail) {
-          var count = countDays(detail.ContinueDay);
+          var count = currentStreak(detail, now.day, true);
           if (count < 1) { throw problem("cycle", "今日已签到，但连续天数不一致，请在小程序核对。"); }
           markDone("already_signed_in", now.day, count);
           if (!inWindow) {
@@ -291,7 +316,7 @@
       }
       if (checked.IsOpenCheckin !== true) { throw problem("closed", "当前未开放签到。"); }
       post(DETAIL, {MallID: 11949}, function (detail) {
-        var previousCount = countDays(detail.ContinueDay);
+        var previousCount = currentStreak(detail, now.day, false);
         if (previousCount >= 7) { rest(now.day); return; }
         post(RULE, {MallID: 11949}, function (rules) {
           if (rules.IsOpenCheckinForPosition !== false) {
