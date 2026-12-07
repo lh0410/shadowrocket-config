@@ -1,0 +1,11 @@
+#!name=puh3.net.cn 请求抓取
+#!desc=在脚本日志记录 puh3.net.cn 及其子域名的请求方法和路径。
+
+# HTTPS 请求需要开启 HTTPS 解密，并在 iOS 中信任小火箭证书。
+# 在脚本日志中查找 [puh3 请求]。
+
+[Script]
+puh3 请求抓取 = type=http-request,pattern=(?i)^https?://(?:[a-z0-9-]+\.)*puh3\.net\.cn(?::[0-9]+)?(?:[/?#]|$),script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/puh3-capture.js,requires-body=false,engine=jsc,timeout=5,enable=true
+
+[MITM]
+hostname = %APPEND% puh3.net.cn, *.puh3.net.cn
