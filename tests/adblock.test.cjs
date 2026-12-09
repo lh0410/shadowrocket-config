@@ -27,7 +27,6 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM filter
   const hostname = module.match(/^hostname = %APPEND% (.+)$/m)[1];
   assert.deepEqual(hostname.split(', '), [
     'homepage-api.smzdm.com', 'haojia-api.smzdm.com', 'app-api.smzdm.com', 'user-api.smzdm.com',
-    'article-api.smzdm.com', 'qianbao.smzdm.com', 's-api.smzdm.com', 'haojia.m.smzdm.com',
-    'goblin.hupu.com'
+    'article-api.smzdm.com', 'qianbao.smzdm.com', 's-api.smzdm.com', 'haojia.m.smzdm.com'
   ]);
 });

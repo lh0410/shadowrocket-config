@@ -13,8 +13,6 @@ DOMAIN,dgstatic.jd.com,DIRECT
 
 # 虎扑启动配置接口直连
 URL-REGEX,^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/config\/app(?:\?|$),DIRECT
-# 允许广告接口进入本地映射
-URL-REGEX,^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/interfaceAd\/getOther\/v3(?:\?|$),DIRECT
 
 # 什么值得买 · 好价推荐
 DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
@@ -35,9 +33,6 @@ DOMAIN,ynuf.aliapp.org,REJECT
 DOMAIN-SUFFIX,res-ga.smzdm.com,REJECT
 
 [Map Local]
-# 虎扑广告接口返回无广告响应 {"ad_code":-41,"show_type":0,"ads":[]}
-^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/interfaceAd\/getOther\/v3(?:\?|$) data-type=base64 data="eyJhZF9jb2RlIjotNDEsInNob3dfdHlwZSI6MCwiYWRzIjpbXX0=" header="Content-Type:application/json"
-
 ^https?:\/\/haojia\.m\.smzdm\.com\/detail_modul\/other_modul\? data-type=text data="{}" header="Content-Type:application/json"
 
 [Script]
@@ -56,4 +51,4 @@ DOMAIN-SUFFIX,res-ga.smzdm.com,REJECT
 值得买钱包入口 = type=http-response, pattern=^https?:\/\/qianbao\.smzdm\.com\/v\d\/app\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
 
 [MITM]
-hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com
+hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com
