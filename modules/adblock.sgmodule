@@ -1,5 +1,6 @@
 #!name=walter去广告
-#!desc=过滤什么值得买开屏和信息流广告，拦截穿山甲和欢效广告 SDK。
+#!desc=过滤什么值得买开屏和信息流广告，优化虎扑去广告防白屏，拦截穿山甲和欢效广告 SDK。（更新：2026-12-09 18:06）
+#!date=2026-12-09 18:06
 
 # 响应脚本和本地映射需要开启 HTTPS 解密。
 # 什么值得买去广告规则改编自奶思（fmz200），感谢怎么肥事提供的脚本。
@@ -11,8 +12,13 @@
 # 京东 CDN 直连
 DOMAIN,dgstatic.jd.com,DIRECT
 
-# 虎扑启动配置接口直连
-URL-REGEX,^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/config\/app(?:\?|$),DIRECT
+# 虎扑：广告接口走本地映射，精准拦截免广弹窗，放行其余 goblin.hupu.com 接口避免被 AdRules 误杀
+URL-REGEX,^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/interfaceAd\/getOther\/v\d+(?:\?|$),DIRECT
+URL-REGEX,^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/reward-free-ad\/popup(?:\?|$),REJECT-200
+DOMAIN,goblin.hupu.com,DIRECT
+
+# 穿山甲广告 API 返回空 200，避免 TCP REJECT 触发 SDK 反复重连拖慢开屏
+URL-REGEX,^https?:\/\/api-access\.pangolin-sdk-toutiao(?:1|-b)?\.com\/,REJECT-200
 
 # 什么值得买 · 好价推荐
 DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
@@ -33,6 +39,9 @@ DOMAIN,ynuf.aliapp.org,REJECT
 DOMAIN-SUFFIX,res-ga.smzdm.com,REJECT
 
 [Map Local]
+# 虎扑广告接口返回无广告响应 {"ad_code":-41,"show_type":0,"ads":[]}
+^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/interfaceAd\/getOther\/v\d+(?:\?|$) data-type=base64 data="eyJhZF9jb2RlIjotNDEsInNob3dfdHlwZSI6MCwiYWRzIjpbXX0=" header="Content-Type:application/json"
+
 ^https?:\/\/haojia\.m\.smzdm\.com\/detail_modul\/other_modul\? data-type=text data="{}" header="Content-Type:application/json"
 
 [Script]
@@ -51,4 +60,4 @@ DOMAIN-SUFFIX,res-ga.smzdm.com,REJECT
 值得买钱包入口 = type=http-response, pattern=^https?:\/\/qianbao\.smzdm\.com\/v\d\/app\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
 
 [MITM]
-hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com
+hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, api-access.pangolin-sdk-toutiao.com, api-access.pangolin-sdk-toutiao1.com, api-access.pangolin-sdk-toutiao-b.com
