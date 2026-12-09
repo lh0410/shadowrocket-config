@@ -6,8 +6,6 @@
 # Token和签到状态只保存在手机本地，不包含在仓库中。
 
 [Rule]
-# 虎扑启动配置接口直连
-URL-REGEX,^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/config\/app(?:\?|$),DIRECT
 DOMAIN-SUFFIX,03061026.xyz,DIRECT
 DOMAIN,emby.barrybarry.top,DIRECT
 
