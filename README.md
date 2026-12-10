@@ -4,9 +4,9 @@
 
 ## 极简主配置
 
-[主配置原始链接](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/Shadowrocket.conf)
+[主配置原始链接](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/Shadowrocket.conf) · [walter去广告模块](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/modules/adblock.sgmodule)
 
-白名单分流模式（国内直连、App Store / iCloud 单独直连、国外全走当前选中节点），配置 `*testflight.apple.com = server:8.8.4.4`，不设冗余策略组，适合少量节点直接手动切换。已内置 `walter去广告`（虎扑/什么值得买/穿山甲/欢效）与 `AdRules` 轻量域名去广告，并开启 HTTPS 解密以兼容墨鱼去开屏和签到模块（启用本主配置后，可关闭单独的 `walter去广告` 模块避免重复执行）。
+白名单分流模式（国内直连、App Store / iCloud 单独直连、国外全走当前选中节点），配置 `*testflight.apple.com = server:8.8.4.4`，不设冗余策略组，适合少量节点直接手动切换。内置 `AdRules` 轻量域名去广告并开启 HTTPS 解密；`walter去广告` 保持作为独立模块启用（需位于墨鱼去开屏等第三方模块之前，确保虎扑放行与脚本优先命中不白屏）。
 
 ## walter个人配置
 
