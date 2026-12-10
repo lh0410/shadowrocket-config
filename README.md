@@ -1,6 +1,12 @@
 # shadowrocket-config
 
-个人 Shadowrocket 模块和脚本。凭据及运行状态保存在手机本地。
+个人 Shadowrocket 主配置、模块和脚本。凭据及运行状态保存在手机本地。
+
+## 极简主配置
+
+[主配置原始链接](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/Shadowrocket.conf)
+
+白名单分流模式（国内直连、国外全走当前选中节点），不设冗余策略组，适合少量节点直接手动切换。内置 `AdRules` 轻量域名去广告并开启 HTTPS 解密，可与已安装的墨鱼去开屏、`walter去广告` 及签到模块直接配合使用。
 
 ## walter个人配置
 
