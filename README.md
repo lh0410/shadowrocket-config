@@ -6,7 +6,7 @@
 
 [主配置原始链接](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/Shadowrocket.conf)
 
-白名单分流模式（国内直连、国外全走当前选中节点），不设冗余策略组，适合少量节点直接手动切换。内置 `AdRules` 轻量域名去广告并开启 HTTPS 解密，可与已安装的墨鱼去开屏、`walter去广告` 及签到模块直接配合使用。
+白名单分流模式（国内直连、App Store / iCloud 单独直连、国外全走当前选中节点），配置 `*testflight.apple.com = server:8.8.4.4`，不设冗余策略组，适合少量节点直接手动切换。已内置 `walter去广告`（虎扑/什么值得买/穿山甲/欢效）与 `AdRules` 轻量域名去广告，并开启 HTTPS 解密以兼容墨鱼去开屏和签到模块（启用本主配置后，可关闭单独的 `walter去广告` 模块避免重复执行）。
 
 ## walter个人配置
 
