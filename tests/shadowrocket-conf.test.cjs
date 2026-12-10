@@ -4,7 +4,6 @@ const path = require('node:path');
 const test = require('node:test');
 
 const conf = fs.readFileSync(path.join(__dirname, '../Shadowrocket.conf'), 'utf8');
-const adblockModule = fs.readFileSync(path.join(__dirname, '../modules/adblock.sgmodule'), 'utf8');
 
 function getSection(text, name) {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -31,17 +30,7 @@ test('Shadowrocket.conf uses minimal whitelist routing with Apple direct and no 
   assert(general.includes('ipv6 = false'));
 
   const ruleLines = getActiveLines(getSection(conf, 'Rule'));
-  const adblockRuleLines = getActiveLines(getSection(adblockModule, 'Rule'));
-
-  // walter去广告 rules must appear before AdRules so DIRECT overrides work
-  const adRulesIdx = ruleLines.indexOf(
-    'RULE-SET,https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules.list,REJECT'
-  );
-  assert(adRulesIdx > 0, 'AdRules should be present after walter去广告 rules');
-  assert.deepEqual(ruleLines.slice(0, adRulesIdx), adblockRuleLines);
-
-  // Remaining routing rules after AdRules
-  assert.deepEqual(ruleLines.slice(adRulesIdx), [
+  assert.deepEqual(ruleLines, [
     'RULE-SET,https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules.list,REJECT',
     'DOMAIN-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Apple/Apple_Domain.list,DIRECT',
     'RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Apple/Apple.list,DIRECT',
@@ -61,16 +50,9 @@ test('Shadowrocket.conf configures TestFlight DNS in [Host]', () => {
   assert.deepEqual(hostLines, ['*testflight.apple.com = server:8.8.4.4']);
 });
 
-test('Shadowrocket.conf merges walter去广告 Map Local, Script, and MITM hostnames cleanly', () => {
-  assert.deepEqual(
-    getActiveLines(getSection(conf, 'Map Local')),
-    getActiveLines(getSection(adblockModule, 'Map Local'))
-  );
-
-  assert.deepEqual(
-    getActiveLines(getSection(conf, 'Script')),
-    getActiveLines(getSection(adblockModule, 'Script'))
-  );
+test('Shadowrocket.conf leaves adblock scripts to modules/adblock.sgmodule and keeps MITM enabled safely', () => {
+  assert.equal(conf.includes('[Map Local]'), false, 'should not duplicate Map Local from modules/adblock.sgmodule');
+  assert.deepEqual(getActiveLines(getSection(conf, 'Script')), [], 'should not duplicate scripts from modules/adblock.sgmodule');
 
   const mitm = getSection(conf, 'MITM');
   assert(mitm, 'should define [MITM]');
@@ -78,17 +60,5 @@ test('Shadowrocket.conf merges walter去广告 Map Local, Script, and MITM hostn
   assert.equal(mitm.includes('ca-p12'), false, 'must not store CA certificate data');
   assert.equal(mitm.includes('ca-passphrase'), false, 'must not store CA passphrase');
   assert.equal(mitm.includes('%APPEND%'), false, 'main config [MITM] should not use %APPEND%');
-
-  const confHosts = mitm
-    .match(/^hostname = (.+)$/m)[1]
-    .split(',')
-    .map(h => h.trim());
-  const adblockHosts = adblockModule
-    .match(/^hostname = %APPEND% (.+)$/m)[1]
-    .split(',')
-    .map(h => h.trim());
-
-  for (const host of adblockHosts) {
-    assert(confHosts.includes(host), `MITM hostname should include ${host}`);
-  }
+  assert.equal(mitm.includes('goblin.hupu.com'), false, 'module hostnames belong in modules/adblock.sgmodule');
 });
