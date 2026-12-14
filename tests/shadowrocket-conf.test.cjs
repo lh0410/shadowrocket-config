@@ -31,6 +31,8 @@ test('Shadowrocket.conf uses minimal whitelist routing with Apple direct and no 
 
   const ruleLines = getActiveLines(getSection(conf, 'Rule'));
   assert.deepEqual(ruleLines, [
+    'DOMAIN,weatherkit.apple.com,PROXY',
+    'DOMAIN,weatherkit.pages.dev,PROXY',
     'RULE-SET,https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules.list,REJECT',
     'DOMAIN-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Apple/Apple_Domain.list,DIRECT',
     'RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Apple/Apple.list,DIRECT',
