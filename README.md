@@ -29,3 +29,22 @@
 每天北京时间 11–12 点随机执行，每次提交前查询接口连续天数。满 7 天停一天，断签后按新周期计算。停签日请勿在小程序或其他设备签到。Token 过期时通知重新登录小程序并获取。
 
 仓库仅包含通用配置和脚本，不包含 Token、抓包记录或证书。
+
+## 每日精选合并版
+
+[订阅 walter 去广告（精选合并）](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/modules/walter-merged.sgmodule) · [查看检查报告](adblock-report.md) · [查看自动任务](https://github.com/lh0410/shadowrocket-config/actions/workflows/adblock.yml)
+
+- 先添加合并版，停用原 walter去广告、墨鱼去开屏 2.0、高德、闲鱼、微信小程序和小红书专项，再启用合并版。旧模块可保留用于回退。不要同时开启两套。保留本地证书固定、walter个人配置及 WeatherKit 等独立模块。
+- 原 modules/adblock.sgmodule 继续作为个人规则基线并优先生效。合并版保留墨鱼四个专项的完整分组（包括微信小程序共享站点、闲鱼 AMDC）。小红书依据截图使用屏蔽首页和本地视频版，未加入其他增强脚本。分组的域名可能覆盖多个服务，不能据此判断每个请求的来源 App。
+- 仅开屏源按 [应用分组及解密域名](config/apps.json) 筛选。名单来自提供的截图，不能自动感知手机装卸。跳过混入的其他应用、银行证券、TestFlight 改区、墨鱼的虎扑 goblin 规则。主配置 AdRules、私人直连和签到不由构建器修改。
+- 作者与规则地址见报告。转换时保留原脚本链接、动作和 jq 表达式，调整参数分隔符及闲鱼搜索边界，去重同接口同动作。远程 JS 随原作者更新，构建检查链接可用性，未锁定脚本内容。真机效果以当前版本为准。
+
+### 构建与维护
+
+每天北京时间 05:23 计划执行，支持手动运行。主分支中构建器、工作流和输入变更也触发检查。仅在文件内容变化时提交。
+
+使用 Python 3.12 标准库运行 `python scripts/build_adblock.py`。本地下载缓存位于 .private，可用 `--offline` 重放。更改 apps.json 时，键对应墨鱼开屏的原始分组标记，值为允许解密的主机名。先查看报告和上游差异，确认后在本地运行 `python scripts/build_adblock.py --offline --approve`，核对 git diff 并一并提交 config/approved.json、模块及报告。工作流不会使用 --approve。
+
+原有规则删除、变更、重排或新增域名时保留发布版并报告。仅自动接受原组已有精确主机上、路径明确且同接口得到奶思或 blackmatrix7 拦截记录支持的新增墨鱼 reject-200。sr-adblock 仅参考，不作为独立票。脚本、复杂表达式及其他新规则需审核。下载、解析或测试失败时不发布，错误见 Actions 日志，仓库中的报告仍是上次结果。
+
+测试命令为 `python -m unittest discover -s tests -p 'test_*.py'` 和 `node --test tests/*.test.cjs`。

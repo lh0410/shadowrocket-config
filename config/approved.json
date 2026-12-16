@@ -1,0 +1,401 @@
+{
+  "高德": {
+    "hosts": [
+      "m5.amap.com",
+      "m5-zb.amap.com",
+      "center.amap.com",
+      "amap-aos-info-nogw.amap.com",
+      "ai.amap.com"
+    ],
+    "rules": [
+      "44b2a0a80ce23889ce2d53657c2774f654fdd3d9836a57c7cbdc314a31a1198c",
+      "653dd9cb2ebda6726dd343f3c681384c6f804529c9417b0f4f8dd188be75e2df",
+      "40278e08924a5392a97f673fa8af92b811cc5bd46a6555449c61128fb39569a2",
+      "bc13e1491d4de9e1ffa37433886d7d700bb9303f3adf887cad52d56a710fd9af",
+      "3e9df84cdce302591a30a7e1a9d3458b7575d824de0be08b488a477caa29bdd9",
+      "586ba6a2268127f8f4c29292719c17711ffdee5500c832ae6b6d09d27f5e7a19",
+      "546cfa1b9e392b86035fac4f52407534ddd06cdedef2722b39a0d153b8b1e068",
+      "1fa00dcd18ca5741ee743de16fa05eafe9060b36fc0233fd9387ad90a170e99e",
+      "e81c4de637aa65e8fd109f402e26c9a8620a6124bda941784f1542b2b428ed55",
+      "363894b43ff792a01a416ca88e2c32e452353dde70bef3f5ee7feef402503ad1",
+      "ed483eacd536bb7e9e9018704e9970fd14861ac73f48398ec026b468ce7dfa5c",
+      "e6442d24b05679137dca67f75ae3ae7d95c2a899a4e289f8ffce4ce7ac45371f",
+      "1e31c953a781ef163496885c3726b0487c5867c402463088cc2c3bb6f0aa24e7",
+      "af1ebaaeff07715ecebe043fd64b1004409a0bf6cb0efc80e789622bc4a5822c",
+      "1b5354cc34ae4fe7c3ccc6e2894bfff00ba5586e66318c117ad0e1a72c44dbcc",
+      "773a50f758a1c6387789e6cb89ff42e30417f16e173944af7880e0da62579ed8",
+      "44c5a92b4b01bd9930df67869020d7abb1c84799f7c1d8eeea58a1f35759e219",
+      "24c8a63ccadb6fe3cb94c0d6ffbd8d7e2ecaa3b6945581a9a42cd599f9ff8f38",
+      "a461bd7773372fda7b3e80df9b65f3f616e83a398d0181f8eff6c5ce82b60337"
+    ]
+  },
+  "闲鱼": {
+    "hosts": [
+      "acs.m.goofish.com",
+      "g-acs.m.goofish.com"
+    ],
+    "rules": [
+      "ee8e5f74f1359645f7c2281152181ec3f46f7261223e15356df3c1a552d72039",
+      "e9f2c4a8687c32770948d67b4feeb4ab09cf015c1c1ce4047f41807d18a023b7",
+      "4d4f8585d1a84f61db733a3d127f7f9642138d308e49dba4ff54294a088f1012",
+      "42b83a3bf3b1284934de593859adb077fd5edac0e1b31a6af2ac0f9958620204",
+      "40760c81f4f99affb72089f3386ec44ceb786c739d53a6a90f16c24d4ab72e43",
+      "500d455fd56d5632204237c7da4ea4acbc60a1f157db652c0cacf329dadd9248",
+      "5deb4b260b6ae3e9e992cf8af5ebaab640927f64c3cc40e89071838755c5a501",
+      "a67891dc01a44c29c6970aa68956a3110317d61f130d7817465f1d3e058faf7d",
+      "c17438b4b773e0b8605b9e1e4bc76bd66ace3a3a0c47d37ccc41e50522130789",
+      "71336e4609d180c16d0fafb35c4756ef769d55db16385c040af2e5954b1a36ff",
+      "59e5238c0b0657ffc4bf7e080cc5d88597ad6a713df08602244b72981a9f8059",
+      "f8adb47f2f9c4042f590c9bb0a1117660b199f342da6ff1bcb4ac928dfaad974",
+      "ec97b9f67d17032b96e505daf23aefc49dfb8456807dd475a70e1c84907ad278",
+      "f70d0b017159bf96e40d64c9dc89e05c721419d80a3ee62f05810bf50854f8d5",
+      "f762ad9d8baf5739a656e0563490b75756dad7c40a035627418386946adc229e"
+    ]
+  },
+  "微信": {
+    "hosts": [
+      "api.blibee.com",
+      "ucmp.sf-express.com",
+      "www.bbkj.work",
+      "wx.wxqqurl.cn",
+      "wp3.lobdol.cn",
+      "awg.enmonster.com",
+      "mp.weixin.qq.com",
+      "wx.mygolbs.com",
+      "jabi.coding.net",
+      "api.bspapp.com",
+      "3dd0be8a-54fe-43ff-a0e7-f670c4f20432.bspapp.com",
+      "*.tslt.xyz",
+      "g.syshhc.top",
+      "c.jxjt888.top",
+      "www.laoguikeji.cn",
+      "qj.bpojie.com",
+      "b.tslt.xyz",
+      "m.xgjyouhui.com",
+      "www.freeheikeji.cn",
+      "xcx.xianbaow.com",
+      "*.smkj33.top",
+      "*.ddly666.top",
+      "hkj178.com",
+      "a.jxjt888.top",
+      "lysl2020.com",
+      "www.i3zh.com",
+      "iosoi.cn",
+      "jt.jxjt888.top",
+      "gjsx.vip",
+      "d.syshhc.top",
+      "gz.gongzijx.com",
+      "tvapp.guilaile.cn",
+      "www.benbenfx.xyz",
+      "4thdimension.top",
+      "tan.ipnas.ltd"
+    ],
+    "rules": [
+      "0f08ae887a10d1bc472de0848b74b9af13da6a82f5acf6d3b4a0661c347bdfff",
+      "b36814f39019ce48af40c2629f279287eaa4328a9a1f6f825cde20b5cd69387d",
+      "da1247ae8aa0c2f4df01c9aa86c4e260d9147f3ab91e13188c77d15c13aa409f",
+      "ac037ba4d52c967f0b89515d6bf0d18009d3c794ee2280b753d6610a1879c5da",
+      "7a9b4cae93adadf9fd16f55ecf89312bd98dc957fe316de4e5cda6df27ce354b"
+    ]
+  },
+  "小红书": {
+    "hosts": [
+      "*.xiaohongshu.com"
+    ],
+    "rules": [
+      "d7227fe7d9a70742ee420f3b65f95f4d2ae920b718b01503c7d90dc5cfc244de"
+    ]
+  },
+  "12306": {
+    "hosts": [
+      "ad.12306.cn"
+    ],
+    "rules": [
+      "d291f0c893eb928085c99ceb02fa9889e7add3079612b6893c6a559dc7766718",
+      "00f7cae6e68468ee5ca54d3a123670649f77af2bccb61da20fc9ec87b87cfcaa"
+    ]
+  },
+  "douban": {
+    "hosts": [
+      "api.douban.com"
+    ],
+    "rules": [
+      "90b71600093f6e9b4268fe0054e4b696ece6d11d90aa0c27a223af9dd2ddc100",
+      "4e8b215af47ad1e0d1b0c05fc2380f7737e2c10fac5dd5f7dccbae56aa420d90"
+    ]
+  },
+  "didichuxing": {
+    "hosts": [
+      "res.xiaojukeji.com"
+    ],
+    "rules": [
+      "28e6cd41bd8d771eef7a1760f42a97028b0ca5681f457a0688431760af1b9859",
+      "b1a121c7eadda50ebf449aa3c4a70a956e2cea232f7b5bcf2e55b54cb4419fb5"
+    ]
+  },
+  "didachuxing": {
+    "hosts": [
+      "*.didapinche.com"
+    ],
+    "rules": [
+      "46b051fb396812ee3e81223f5b6fa4dcf60d5492a0939b1ba851f751727e9b20",
+      "2abce5c92f2058733d4813a56baff0ff81f38b76e19915a6da006323b406c7ad"
+    ]
+  },
+  "elema": {
+    "hosts": [
+      "elemecdn.com",
+      "fuss10.elemecdn.com"
+    ],
+    "rules": [
+      "78b43984578255bd8f83e69ae6d0e7b3f446511e2f37dbbc167154be7a430165",
+      "ff82dd73b227f7045868c1de690ae2a899701249911a77924b60d32bd11ee84f",
+      "4d88b4e5e747afc978a65610f2c14fd199870dc96c321998df82904d56766854",
+      "5796b5fae223b4ba1f3a4af32394fb2ba16bc079a890cb159cd44b5233471b23"
+    ]
+  },
+  "echongdian": {
+    "hosts": [
+      "cdn-evone-ceph.echargenet.com"
+    ],
+    "rules": [
+      "ec897169d1a896defccbb8be248f1d7f3a851930a041a81e56f35cc48c5281b9",
+      "0ddb36ae9b6569ed1f3fe2a40c8380ff7fb301eaa83fda8070f33d15ee0835e9"
+    ]
+  },
+  "feizhu": {
+    "hosts": [
+      "acs.m.taobao.com"
+    ],
+    "rules": [
+      "1f77c66328de80ed0f20e70c989e251f692c89ad1450b51f8a0fe2e18e669ca6",
+      "46198e8c6cbf6f89e56cb01a1a2345f0bf0b59956872b415ca9254426276a4ef"
+    ]
+  },
+  "hema": {
+    "hosts": [
+      "acs.m.taobao.com",
+      "acs-m.freshippo.com"
+    ],
+    "rules": [
+      "6e3462101b73f7ebcb62c33f500e14872e053bcd4d64939c36073972f0698cc1",
+      "eb5f7c733e3e206bd2828f6ff825283c3c12ce065339cb53dedd4383e13be133"
+    ]
+  },
+  "hupu": {
+    "hosts": [
+      "games.mobileapi.hupu.com",
+      "i1.hoopchina.com.cn"
+    ],
+    "rules": [
+      "349edcbd9798cfa7b38ec6429a573a77c0b59bb76b2c30b5989e40eb4396bebc",
+      "a3131bfcb456785738654ca9ba67679674ae1da9287f807dac25dcb541833985",
+      "e9fddddacb7b882afd0edb344120baa9e3685f639f86e99dc5f16a0dc9980470",
+      "d0762c66893539f04a7c21bdec456e7015a211799a4cdca4093c37983bb3427c"
+    ]
+  },
+  "jingdong[invalid]": {
+    "hosts": [
+      "api.m.jd.com",
+      "bdsp-x.jd.com",
+      "dsp-x.jd.com"
+    ],
+    "rules": [
+      "87b543b3dc1106de7081532783ef8c8a6cf1e0082f6f39756eeac40829380a79",
+      "4243832fbee39c3c58e73c88832bf0ff3142198f1332bbdd09559142f04ae91d",
+      "979a51b70fdc1490944307f4b5c1008561f76d98326df4668f60d98d05e4995f"
+    ]
+  },
+  "kfc": {
+    "hosts": [
+      "res.kfc.com.cn",
+      "dynamicad.kfc.com.cn"
+    ],
+    "rules": [
+      "be63fb103474e9a59517b13880e2a7027fb0b0a75cd560adb32bbd2412655a85",
+      "0915078ba0a548f527ee13f0ac343c0d2e3538e7802258469664467e59506c5e",
+      "c8b432af796d2272e67a675801dce26644fdf5af6c991dc3ef8fe728863a2237"
+    ]
+  },
+  "kuake": {
+    "hosts": [
+      "open-cms-api.quark.cn"
+    ],
+    "rules": [
+      "d38fc9d63c01cc8a4f431106313cfbdce946226e316d797ecddcfb30105d06b8"
+    ]
+  },
+  "MeiTuan": {
+    "hosts": [
+      "img.meituan.net",
+      "s3plus.meituan.net",
+      "flowplus.meituan.net",
+      "p*.meituan.net"
+    ],
+    "rules": [
+      "4c07b062735e28980862515d5bb7d21b2d4c16545f4ae752eabdca47517022de",
+      "9ea1eb2853eea2be9c887dd29b74bae122f042e87330d458fa2ffcfd64602771",
+      "bd1fe21e033f7f6de9773dd42e3180a3867b1dc7647b55b10ec58b0d9769e778",
+      "65d32253e2a5979efc3bef141dff42f50c3ba4cb5f21cfa555b00cf7f24910ee"
+    ]
+  },
+  "MeiTuanWaiMai": {
+    "hosts": [
+      "img.meituan.net",
+      "wmapi.meituan.com",
+      "www.meituan.com"
+    ],
+    "rules": [
+      "d4c677e56bd2861669662545ae174447243eaa53a5c87734d37793d3ca0593e2",
+      "dbc1cd0609331c77c544730d85354a3bb0d92b1fd5154231bd4fe169bc073975",
+      "3bf5daf3c45f48f51fcb6cfa746946bc4f7a4e9e5e5da1ad16a59e320b62f838"
+    ]
+  },
+  "maidanglao": {
+    "hosts": [
+      "api.mcd.cn"
+    ],
+    "rules": [
+      "73f1e5b1ce10e166af35638d57b33ad755d2c888f35154b805376f2efb36a931"
+    ]
+  },
+  "mijia": {
+    "hosts": [
+      "home.mi.com"
+    ],
+    "rules": [
+      "381d2369e80b3476804e2ff6f38c7623f0d4205a278b79e754c3aacbcaca4b35"
+    ]
+  },
+  "pinduoduo": {
+    "hosts": [
+      "api.pinduoduo.com",
+      "api.yangkeduo.com"
+    ],
+    "rules": [
+      "a69c1272ef22a187fcebe6a3e85c98a02b43423ac4fdcbdef9259555fa7ea6af"
+    ]
+  },
+  "QuNaEr": {
+    "hosts": [
+      "homefront.qunar.com",
+      "client.qunar.com"
+    ],
+    "rules": [
+      "ea4192321dbe6fec01670caca0e41f193362914693aeee4d8279fe8db85e9950",
+      "a29643b40aa908bf9c10cb9ea11ec3a86b2ad875aefac625fdd70d12cc1f0458"
+    ]
+  },
+  "shanmu": {
+    "hosts": [
+      "api-sams.walmartmobile.cn"
+    ],
+    "rules": [
+      "fa05b754406a26b71c21b4eed6c5dfe6982a3bddf3964acca4850f7e80f01224"
+    ]
+  },
+  "shenmezhidemai": {
+    "hosts": [
+      "*.zdmimg.com"
+    ],
+    "rules": [
+      "4f8032ea414a15dd643f53bf214b25b3b3a64b372950676401558ae209c73b07"
+    ]
+  },
+  "spotify": {
+    "hosts": [
+      "spclient.wg.spotify.com"
+    ],
+    "rules": [
+      "7f5216978f6870a12b36a9ba6b042efa7189ddc01297394423da40a54105315d"
+    ]
+  },
+  "TengXunShouJiGuanJia": {
+    "hosts": [
+      "otheve.beacon.qq.com"
+    ],
+    "rules": [
+      "e00302cc12fcc63ac8a7014968ce0d32b850d5000e109b78e40a943ebd1f2022"
+    ]
+  },
+  "tongchenglvxing": {
+    "hosts": [
+      "tcmobileapi.17usoft.com"
+    ],
+    "rules": [
+      "0b38fe3882af5e1f4caa5c79709d2a33949f10d7cbe14c97f42984ffbdda7584"
+    ]
+  },
+  "taobao": {
+    "hosts": [
+      "guide-acs.m.taobao.com"
+    ],
+    "rules": [
+      "27f837769fb43369f9070f0f00a076dc4742a2db352c9a4a38b1512517dfd7ce"
+    ]
+  },
+  "tianmao": {
+    "hosts": [
+      "guide-acs.m.taobao.com"
+    ],
+    "rules": [
+      "c7a9674ea1b899efcf36ed3410b701f64dd9ecedf26acef136e20bae444629fd"
+    ]
+  },
+  "weipinhui": {
+    "hosts": [
+      "mapi.appvipshop.com",
+      "b.appsimg.com"
+    ],
+    "rules": [
+      "f212f837026e40e15e5fdf288b85af2f9f196505e743a3afc0b763c4f6c8d0b9",
+      "9e168d1c934c7f701b2a0fe85db33233bc8e1ebdcbba90bbe34b344befacbe87",
+      "bdce647ac4354eb7df401c52142a2b6674776da5da20b7cd2c190913854d73e6",
+      "079c5458a954cc45429f04f0b3f25e1959265e80c1c65dad2ac92b6eaa1e10cf"
+    ]
+  },
+  "WeChat": {
+    "hosts": [
+      "mp.weixin.qq.com"
+    ],
+    "rules": [
+      "788d678cc9d13a9682b749cc943c3a3a2ad84446ad7c68c8b1487c1242d12b28",
+      "7a32f267c57b7e718cdde809f6da5db328fcf134e9d5a30be1ae82b96dff8b45"
+    ]
+  },
+  "XieCheng": {
+    "hosts": [
+      "ma-adx.ctrip.com"
+    ],
+    "rules": [
+      "7af81b184815c949edfc150d0437ab11a1d2e72ccb4dfde17bb9f02ec99457de"
+    ]
+  },
+  "yitao": {
+    "hosts": [
+      "acs.m.taobao.com"
+    ],
+    "rules": [
+      "9d50a576282cdb3d99783b7b2b81606d7854e4f454e19fb8f06d404889f35246"
+    ]
+  },
+  "youdaocidian": {
+    "hosts": [
+      "cdke.youdao.com",
+      "gorgon.youdao.com"
+    ],
+    "rules": [
+      "48c7208355ac15908d0ac8a14068a52c706861882c468d755f9e1c8653429033",
+      "80ca7ea8f742dfcede6b167fb0fa06f80c568ae8380371ec958b739feca82d8d"
+    ]
+  },
+  "zhongguoliantong": {
+    "hosts": [
+      "m.client.10010.com"
+    ],
+    "rules": [
+      "205afcba31511e2648d71098a2bfe0b9edf0cf65ce35e8d920d9f8327f96b8ee",
+      "135859a1b9d1224c1134794549d045591793de6a2c18ba743620b8fa7f6399f3"
+    ]
+  }
+}

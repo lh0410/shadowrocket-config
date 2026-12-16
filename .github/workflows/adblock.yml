@@ -1,0 +1,70 @@
+name: Refresh Shadowrocket rules
+on:
+  schedule:
+    - cron: '23 21 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/adblock.yml'
+      - 'scripts/build_adblock.py'
+      - 'config/*.json'
+      - 'modules/adblock.sgmodule'
+      - 'tests/test_adblock.py'
+
+permissions:
+  contents: write
+concurrency:
+  group: walter-adblock-main
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 检查并生成
+        id: build
+        run: |
+          python -m unittest discover -s tests -p 'test_*.py'
+          node --test tests/*.test.cjs
+          status=0
+          python scripts/build_adblock.py || status=$?
+          if [[ "$status" != 0 && "$status" != 2 ]]; then
+            echo "构建异常，保留已发布版本。详情见日志。" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          cat adblock-report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          if [[ "$status" == 0 ]]; then
+            python -m unittest discover -s tests -p 'test_*.py'
+          fi
+      - name: 仅发布通过检查的改动
+        env:
+          STATUS: ${{ steps.build.outputs.status }}
+        run: |
+          git add -- adblock-report.md
+          if [[ "$STATUS" == 0 ]]; then
+            git add -- modules/walter-merged.sgmodule config/approved.json
+          fi
+          git diff --cached --check
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "更新精选去广告规则检查结果"
+            git push origin HEAD:main
+          fi
+          if [[ "$STATUS" != 0 ]]; then
+            echo "::error::规则变化待审核，保留原订阅"
+            exit 1
+          fi
