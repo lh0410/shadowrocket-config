@@ -230,7 +230,7 @@ def manifest(groups):
 def safe_add(name, line, hosts, refs):
     # Only literal ad paths on previously approved exact hosts, with corroboration.
     # JS, wildcard hosts, altered responses and sr-adblock-only matches never pass.
-    if name in SPECIAL or not line.endswith(" url reject-200"):
+    if invalid(name) or name in SPECIAL or not line.endswith(" url reject-200"):
         return False
     path = line.split(" url ")[0].replace("\\/", "/").replace("\\.", ".")
     m = re.fullmatch(r"\^https\??://([\w.-]+)/([\w/-]+)\$", path)
@@ -265,50 +265,189 @@ def clean(s):
     return s.replace("|", "｜").replace("<", "＜").replace(">", "＞").replace(chr(96), "'").replace("@", "＠")
 
 
-def report(groups, base, refs, domains, problems, candidate, changes):
-    out = ["# walter 去广告检查报告", "",
-           "⚠️ 存在变化，本次保留上次发布版本。" if problems else "已通过构建检查。规则匹配不代表手机实际拦截成功。",
-           "", *["- " + clean(x) for x in problems], "",
-           "## 来源", "", *[f"- [{k if k != '黑白' else 'blackmatrix7'}]({url})" for k, url in SOURCES.items()],
-           "", "## 范围", "",
-           f"本次检查 {len(groups)} 个分组，含 {sum(len(g['rules']) for g in groups.values())} 条去重前规则。"
-           + (f"合并后共 {len(hostnames(candidate))} 个解密主机名条目。" if candidate else ""),
-           "保留原个人去广告模块。跳过墨鱼虎扑 goblin 拦截，京东 CDN 继续直连。"
-           "不引入手机银行、TestFlight 改区和未选 App 的开屏规则。四个专项按原模块保留共享域名。",
-           "", "## 主配置域名冲突检查", ""]
-    if changes:
-        out[-2:-2] = ["### 本次自动纳入", "", *changes, ""]
-    for h in dict.fromkeys(hostnames(base) + [h for v in groups.values() for h in v["hosts"]] + ["dgstatic.jd.com"]):
-        matches = domains.intersection(".".join(h.split(".")[i:]) for i in range(h.count("."))) if "*" not in h else set()
-        if matches:
-            out.append(f"- {h} 命中 AdRules 后缀 {', '.join(sorted(matches))}，请检查放行顺序。")
-    if out[-1] == "":
-        out.append("未发现精确主机命中 AdRules 后缀。")
-    out.extend(["", "## 接口比对", "",
-                "仅归一化协议、点和斜杠转义。按相同 URL 表达式列出动作，不把同路径当作脚本等价。"
-                "聚合库可能复用奶思等来源，不重复计票。空白表示没有同表达式记录。",
-                "", "| 分组 | 规则数 | 奶思 | sr-adblock | blackmatrix7 |",
-                "|---|---:|---:|---:|---:|"])
-    details = []
-    active = set()
+def invalid(name):
+    return bool(re.search(r"\[(?:invalid|deprecated|disabled|失效|已失效)\]", name, re.I))
+
+
+def module_patterns(text):
+    """Index only the module that is published or has passed approval."""
+    for section, lines in split_base(text).items():
+        for line in lines:
+            if line.startswith("URL-REGEX,"):
+                _, pattern, action = line.split(",", 2)
+            elif section == "Script":
+                pattern = line.split("pattern=", 1)[1].split(", script-path=", 1)[0]
+                action = "脚本"
+            elif section == "Body Rewrite":
+                pattern, action = line.split()[1], "响应改写"
+            elif section in ("URL Rewrite", "Map Local"):
+                pattern, action = line.split()[0], "重写"
+            else:
+                continue
+            yield re.compile(pattern), action
+
+
+def domain_checks(module, domains):
+    policies = []
+    decrypted = set(hostnames(module))
+    hosts = decrypted.copy()
+    for line in split_base(module)["Rule"]:
+        if line.startswith(("DOMAIN,", "DOMAIN-SUFFIX,")):
+            kind, host, policy = line.split(",")
+            if policy == "DIRECT":
+                hosts.add(host)
+            policies.append((kind, host, policy))
+    patterns = list(module_patterns(module))
+    for h in sorted(hosts):
+        if "*" in h:
+            continue
+        hit = next((d for d in (".".join(h.split(".")[i:]) for i in range(h.count(".")))
+                    if d in domains), None)
+        if not hit:
+            continue
+        matches = {p for kind, host, p in policies
+                   if h == host or (kind == "DOMAIN-SUFFIX" and h.endswith("." + host))}
+        actions = set()
+        for regex, action in patterns if h in decrypted else ():
+            prefix = regex.pattern.replace("\\/", "/").split("://", 1)
+            if len(prefix) != 2:
+                continue
+            authority = prefix[1].split("/", 1)[0]
+            # Ignore catch-all WordPress/AMDC handlers unrelated to the listed service.
+            if authority.startswith(")?") or "amdc/mobileDispatch" in prefix[1]:
+                continue
+            try:
+                matched = re.fullmatch(authority, h)
+            except re.error:
+                continue
+            if matched:
+                actions.add(action)
+        if len(matches) > 1:
+            status = "策略冲突，检查顺序"
+        elif "DIRECT" in matches:
+            status = "显式直连，保留例外"
+        elif actions & {"脚本", "响应改写", "DIRECT"}:
+            status = "需核查，域名拦截可能抢先"
+        elif matches or actions:
+            status = "拦截重叠，范围或响应可能不同"
+        else:
+            status = "需核查，未识别接口动作"
+        yield h, hit, status, "、".join(sorted(matches | actions)) or "—"
+
+
+def candidates(refs, module):
+    hosts = set(hostnames(module))
+    patterns = list(module_patterns(module))
+    existing = {norm(p.pattern) for p, _ in patterns}
+    for key in sorted(set().union(*refs.values()) - existing):
+        if key.split("/")[0] not in hosts or not re.search(r"splash|advert|/ads?\b|startup", key, re.I):
+            continue
+        # Only try a literal sample. A match cannot establish regex containment.
+        literal = key.removesuffix("$").replace(r"\?", "?")
+        actions = set()
+        if len(literal) <= 250 and re.fullmatch(r"[\w./?=&%-]+", literal):
+            actions = {action for p, action in patterns if p.search("https://" + literal)}
+        sources = "、".join(label(k) for k, r in refs.items() if key in r)
+        yield key, sources, sorted(actions)
+
+
+def label(key):
+    return {"黑白": "blackmatrix7", "聚合": "sr-adblock", "奶思": "fmz200",
+            "jingdong[invalid]": "京东（上游标记失效）"}.get(key, key)
+
+
+def source_date(text):
+    match = re.search(r"(?im)^.*?(?:@UpdateTime|#!date|#!update|# Update)[=:\s]+"
+                      r"(\d{4}-\d\d-\d\d(?: \d\d:\d\d:\d\d)?)", text[:2000])
+    return match[1] if match else "未声明"
+
+
+def diff_lines(groups, lock):
+    for name in sorted(groups.keys() | lock.keys()):
+        group = groups.get(name, {"rules": [], "hosts": []})
+        prev = lock.get(name, {"rules": [], "hosts": []})
+        old = prev["rules"]
+        new = [digest(line) for line in group["rules"]]
+        for h in sorted(set(prev["hosts"]) ^ set(group["hosts"])):
+            yield f"{name} {'新增' if h in group['hosts'] else '移除'}主机 {h}"
+        for line in group["rules"]:
+            if digest(line) not in old:
+                yield f"{name} 新增或修改 {line[:180]}"
+        for sha in old:
+            if sha not in new:
+                yield f"{name} 移除或替换旧规则 {sha[:12]}"
+        if [v for v in new if v in old] != [v for v in old if v in new]:
+            yield f"{name} 原规则顺序或数量变化"
+
+
+def report(groups, lock, data, refs, domains, problems, candidate, published, scripts, offline):
+    module = candidate or published
+    flags = [n for n in groups if invalid(n)]
+    baseline = json.loads((ROOT / "config/script-sha256.json").read_text(encoding="utf8"))
+    changed = sorted(u for u in scripts.keys() | baseline.keys() if scripts.get(u) != baseline.get(u))
+    checks = list(domain_checks(module, domains))
+    risks = sum(status.startswith(("需核查", "策略冲突")) for _, _, status, _ in checks)
+    overlaps, pending = [], []
+    for key, sources, actions in candidates(refs, module):
+        note = "、".join(actions) if actions else "待核对"
+        (overlaps if actions else pending).append(f"| {clean(key)} | {sources} | {note} |")
+    state = "审核未通过，保留上次发布版" if problems else (
+        "构建通过，模块内容未变化" if module == published else "构建通过，模块有更新")
+    out = ["# Walter 去广告检查报告", "", f"**{state}**", "",
+           f"上游标记失效 {len(flags)} 组 · 需核查域名 {risks} 个 · 脚本基线差异 {len(changed)} 项 · 候选接口 {len(pending)} 条",
+           "", f"本次输入 {len(groups)} 组，共 {sum(len(g['rules']) for g in groups.values())} 条去重前规则。"
+           f"模块含 {len(hostnames(module))} 个 MITM 条目，其中 {sum('*' in h for h in hostnames(module))} 个含通配符。",
+           "", "[最近执行记录及时间](https://github.com/lh0410/shadowrocket-config/actions/workflows/adblock.yml) · "
+           "静态检查不代表手机实际命中。", "", "## 需要留意", ""]
+    for p in problems:
+        out.append("- " + clean(p))
+    for name in flags:
+        out.append(f"- **{label(name)}** {clean(name)} 由上游标记，涉及 {len(groups[name]['rules'])} 条输入。"
+                   "已有规则保留，新增不自动纳入。")
+        for line in groups[name]["rules"]:
+            out.append("  - " + chr(96) + line.split(" url ")[0].replace(chr(96), "") + chr(96))
+    for u in changed:
+        out.append(f"- 脚本 {clean(u.split('/')[-1])} 指纹 {baseline.get(u, '无')[:12]} → {scripts.get(u, '无')[:12]}，请核对源码。")
+    if not (flags or problems or changed):
+        out.append("没有分组、审核或脚本告警。")
+    out.extend(["", "## 与已批准规则相比", ""])
+    out.extend(["- " + clean(l) for l in diff_lines(groups, lock)] or ["规则指纹、顺序及各组主机列表未变化。"])
+    out.extend(["", "## AdRules 域名重叠", "",
+                "检查具体主机与 DOMAIN-SUFFIX 的交集。通配符未展开。直连例外和重复拦截无需一律放行。",
+                "", "| 主机 | 命中后缀 | 模块动作 | 判断 |", "|---|---|---|---|"])
+    out.extend(f"| {h} | {hit} | {actions} | {status} |" for h, hit, status, actions in checks)
+    for title, rows in [("候选接口，未自动启用", pending), ("已有规则命中 HTTPS 样例", overlaps)]:
+        out.extend(["", "## " + title, "", "| 地址或表达式 | 来源 | 本地动作 |", "|---|---|---|",
+                    *(rows or ["| 无 | — | — |"])])
+    out.extend(["", "仅用具体地址测试，复杂正则留待人工核对。样例命中无法证明所有路径或响应等价。", ""])
+    counts, details = [], []
     for name, group in groups.items():
         keys = {norm(l.split(" url ")[0]): l.split(" url ")[1].split()[0]
                 for l in group["rules"] if " url " in l}
-        active.update(keys)
-        counts = [str(len(keys.keys() & r.keys())) for r in refs.values()]
-        out.append(f"| {name} | {len(group['rules'])} | " + " | ".join(counts) + " |")
+        hits = [len(keys.keys() & ref.keys()) for ref in refs.values()]
+        kept = sum(line == f"# {name}" for line in module.splitlines())
+        counts.append(f"| {label(name)} | {len(group['rules'])} | {kept} | {len(keys)} | " +
+                      " | ".join(map(str, hits)) + " |")
         for key, action in keys.items():
             if any(key in ref for ref in refs.values()):
-                details.append("| " + " | ".join([name, clean(key), action] +
-                    [", ".join(sorted(r.get(key, []))) for r in refs.values()]) + " |")
-    out.extend(["", "### 同接口的动作对照", "", "| 分组 | 地址 | 墨鱼 | 奶思 | 聚合 | blackmatrix7 |",
-                "|---|---|---|---|---|---|", *details, "", "## 其他来源的候选接口", "",
-                "仅列已选具体主机上的疑似广告地址，可能与正则规则重叠，不自动启用。", ""])
-    hosts = {h for g in groups.values() for h in g["hosts"] if "*" not in h}
-    for key in sorted(set().union(*refs.values()) - active):
-        if key.split("/")[0] in hosts and re.search(r"splash|advert|/ads?\b|startup", key, re.I):
-            sources = "、".join(k for k, r in refs.items() if key in r)
-            out.append(f"- {sources}  {clean(key[:180])}")
+                details.append("| " + " | ".join([label(name), clean(key), action] +
+                    [", ".join(sorted(r.get(key, []))) or "—" for r in refs.values()]) + " |")
+    out.extend(["## 分组与来源对照", "",
+                "输入按墨鱼分组计算，模块列按去重后归属统计，不含个人基线。审核未通过时模块列取旧版。"
+                "后三列按归一化接口表达式统计，0 仅表示未找到相同写法。sr-adblock 可能转载其他来源，不计独立票。",
+                "", "| 分组 | 输入 | 模块 | 接口 | fmz200 | sr-adblock | blackmatrix7 |",
+                "|---|---:|---:|---:|---:|---:|---:|", *counts,
+                "", "<details><summary>同接口动作明细</summary>", "",
+                "| 分组 | 地址 | 墨鱼 | fmz200 | sr-adblock | blackmatrix7 |",
+                "|---|---|---|---|---|---|", *details, "", "</details>", "",
+                "## 来源与脚本", "",
+                "| 来源 | 文件标注时间 | 读取状态 |", "|---|---|---|"])
+    for name, url in SOURCES.items():
+        out.append(f"| [{label(name)}]({url}) | {source_date(data[name])} | {'缓存' if offline else '下载成功'} |")
+    out.extend(["", f"检查 {len(scripts)} 个脚本。指纹基于换行标准化后的文本，基线只用于告警，未锁定手机端下载内容。",
+                "", "<details><summary>脚本 SHA-256 前 12 位</summary>", "",
+                *[f"- [{url.rsplit('/', 1)[1]}]({url}) {sha[:12]}" for url, sha in sorted(scripts.items())],
+                "", "</details>"])
     return "\n".join(out).strip() + "\n"
 
 
@@ -324,23 +463,24 @@ def build(offline=False, approve=False):
     apps = json.loads(CONFIG.read_text(encoding="utf8"))
     groups = select(data, apps)
     base = BASE.read_text(encoding="utf8")
-    lock = {} if approve else json.loads(LOCK.read_text(encoding="utf8"))
+    lock = {} if not LOCK.exists() and approve else json.loads(LOCK.read_text(encoding="utf8"))
     issues = [] if approve else review(groups, lock, refs)
     candidate = None if issues else render(base, groups)
-    changes = [] if approve or issues else [
-        f"- {tag} {clean(line)}" for tag, g in groups.items()
-        for line in g["rules"] if digest(line) not in lock[tag]["rules"]]
-    result = report(groups, base, refs, domains, issues, candidate, changes)
+    published = TARGET.read_text(encoding="utf8") if TARGET.exists() else ""
+    urls = sorted(set(re.findall(r"script-path=([^,\s]+)", candidate or published)))
+
+    def validate_js(url):
+        if not url.startswith(RAW):
+            raise ValueError("脚本地址异常")
+        js = fetch(url, ROOT / ".private", offline)
+        if "$done" not in js and "function" not in js:
+            raise ValueError(f"脚本内容异常 {url}")
+        return digest(js)
+
+    with ThreadPoolExecutor(4) as pool:
+        scripts = dict(zip(urls, pool.map(validate_js, urls)))
+    result = report(groups, lock, data, refs, domains, issues, candidate, published, scripts, offline)
     if candidate:
-        urls = set(re.findall(r"script-path=([^,\s]+)", candidate))
-        def validate_js(url):
-            if not url.startswith(RAW):
-                raise ValueError("脚本地址异常")
-            js = fetch(url, ROOT / ".private", offline)
-            if "$done" not in js and "function" not in js:
-                raise ValueError(f"脚本内容异常 {url}")
-        with ThreadPoolExecutor(4) as pool:
-            list(pool.map(validate_js, sorted(urls)))
         if not all(x in candidate for x in split_base(base)["Script"]):
             raise ValueError("自定义脚本丢失")
         write(TARGET, candidate)

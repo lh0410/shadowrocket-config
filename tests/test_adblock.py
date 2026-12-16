@@ -92,3 +92,57 @@ class Rules(unittest.TestCase):
         self.group["shop"]["rules"].append(r"^https://shop\.test/ads$ url reject")
         with self.assertRaises(ValueError):
             b.render(self.base, self.group)
+
+
+    def test_invalid_existing_group_never_auto_adds(self):
+        line = r"^https://shop\.test/new/splash$ url reject-200"
+        self.refs["奶思"]["shop.test/new/splash$"] = {"拦截"}
+        self.assertTrue(b.safe_add("shop", line, ["shop.test"], self.refs))
+        self.assertFalse(b.safe_add("jingdong[invalid]", line, ["shop.test"], self.refs))
+
+    def test_domain_exceptions_and_overlaps(self):
+        domains = {"goblin.hupu.com", "ad.12306.cn", "dsp-x.jd.com", "beacon.qq.com", "optimus-ads.amap.com"}
+        rows = {h: status for h, _, status, _ in b.domain_checks(self.module, domains)}
+        self.assertIn("显式直连", rows["goblin.hupu.com"])
+        if "12306" in self.apps["startup"]:
+            self.assertIn("显式直连", rows["ad.12306.cn"])
+        if "高德" in self.apps["special"]:
+            self.assertIn("显式直连", rows["optimus-ads.amap.com"])
+        if "jingdong[invalid]" in self.apps["startup"]:
+            self.assertIn("拦截重叠", rows["dsp-x.jd.com"])
+        without_direct = self.module.replace("DOMAIN,goblin.hupu.com,DIRECT\n", "")
+        self.assertIn("需核查", next(b.domain_checks(without_direct, {"goblin.hupu.com"}))[2])
+
+    def test_literal_samples_and_complex_patterns(self):
+        module = r"""[Rule]
+URL-REGEX,^https?://(g-)?acs\.m\.goofish\.com/gw/mtop.*splash\.ads,REJECT-200
+URL-REGEX,^https?://.*\.amap\.com/ws/aos/alimama/splash_screen,REJECT-200
+URL-REGEX,^https?://api\.mcd\.cn/bff/portal/(richpop|home/splash),REJECT-200
+[MITM]
+hostname = %APPEND% acs.m.goofish.com, amap-aos-info-nogw.amap.com, api.mcd.cn, m5.amap.com
+"""
+        keys = ["acs.m.goofish.com/gw/mtop.taobao.idlecommerce.splash.ads",
+                "amap-aos-info-nogw.amap.com/ws/aos/alimama/splash_screen_rt",
+                "api.mcd.cn/bff/portal/home/splash", r"m5.amap.com/ws/shield/dsp/app/startup/init\?",
+                "api.mcd.cn/bff/portal/(richpop|home/splash)/.*"]
+        hits = {k: actions for k, _, actions in b.candidates({"奶思": dict.fromkeys(keys)}, module)}
+        self.assertEqual({k for k in hits if hits[k]}, set(keys[:3]))
+        self.assertEqual({k for k in hits if not hits[k]}, set(keys[3:]))
+
+    def test_diff_host_and_rule_replacement(self):
+        self.group["shop"]["hosts"] = ["new.test"]
+        self.group["shop"]["rules"] = ["new rule"]
+        changes = "\n".join(b.diff_lines(self.group, self.old))
+        for value in ["新增主机 new.test", "移除主机 shop.test", "new rule", self.old["shop"]["rules"][0][:12]]:
+            self.assertIn(value, changes)
+
+    def test_script_changes_and_unknown_date(self):
+        self.assertEqual(b.source_date("#!date=2026-12-12 23:23:38"), "2026-12-12 23:23:38")
+        self.assertEqual(b.source_date("# t.me/example2021"), "未声明")
+        urls = json.loads((b.ROOT / "config/script-sha256.json").read_text(encoding="utf8"))
+        urls[next(iter(urls))] = "0" * 64
+        text = b.report(self.group, self.old, dict.fromkeys(b.SOURCES, ""), self.refs, set(),
+                        ["待审核"], None, self.module, urls, True)
+        self.assertIn("脚本基线差异 1 项", text)
+        self.assertIn("保留上次发布版", text)
+        self.assertIn("000000000000", text)
