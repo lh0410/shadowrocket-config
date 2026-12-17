@@ -5,6 +5,7 @@ import json
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -298,7 +299,23 @@ def rule_key(section, line):
     return f"{section}:{line}", line
 
 
-def render(base, groups):
+def beijing_now():
+    """返回北京时间 YYYY-MM-DD HH:MM 格式的时间戳。"""
+    return datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
+
+
+def extract_date(text):
+    match = re.search(r"^#!date=(\d{4}-\d{2}-\d{2} \d{2}:\d{2})$", text, re.M)
+    return match[1] if match else None
+
+
+def strip_date(text):
+    """剥离顶部更新时间字段，用于判断模块实际规则内容是否变化。"""
+    cleaned = re.sub(r"（更新：\d{4}-\d{2}-\d{2} \d{2}:\d{2}）", "", text)
+    return re.sub(r"^#!date=\d{4}-\d{2}-\d{2} \d{2}:\d{2}\n", "", cleaned, flags=re.M)
+
+
+def render(base, groups, updated_at=None):
     """以个人基线 adblock.sgmodule 为首，按原生分区合并精选规则并防重名/冲突。"""
     sections = split_sections(base)
     hosts = dict.fromkeys(hostnames(base))
@@ -334,9 +351,11 @@ def render(base, groups):
                 out_line = f"{name}_{digest(body)[:10]} = {body}"
             sections.setdefault(sec, []).extend([f"# {name}", out_line])
 
+    stamp = updated_at or beijing_now()
     out = [
         "#!name=walter去广告（精选合并）",
-        "#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。",
+        f"#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。（更新：{stamp}）",
+        f"#!date={stamp}",
         "# 自动生成，来源及署名见 adblock-report.md。奶思 fmz200、怎么肥事、zirawell、ishowshu、kokoryh、lh0410。",
         "# 奶思规则与什么值得买规则沿用 GPL-3.0，见 licenses/fmz200-wool_scripts-GPL-3.0.txt。",
     ]
@@ -609,8 +628,11 @@ def build(offline=False, approve=False):
     old_scripts = {} if not SCRIPT_LOCK.exists() and approve else json.loads(SCRIPT_LOCK.read_text(encoding="utf8"))
 
     # 先试渲染以收集本次将启用的全部脚本 URL（并验证所有语法与基线冲突）
-    rendered = render(base, groups)
     published = TARGET.read_text(encoding="utf8") if TARGET.exists() else ""
+    prev_date = extract_date(published)
+    rendered = render(base, groups, updated_at=prev_date or beijing_now())
+    if prev_date and strip_date(rendered) != strip_date(published):
+        rendered = render(base, groups, updated_at=beijing_now())
     scripts = validate_scripts(rendered, offline)
 
     issues = [] if approve else review(groups, lock, scripts, old_scripts)

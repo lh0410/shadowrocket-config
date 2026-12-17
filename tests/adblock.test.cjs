@@ -19,6 +19,18 @@ function runHupuScript({ url, response }) {
   return doneArg == null ? doneArg : JSON.parse(JSON.stringify(doneArg));
 }
 
+test('all sgmodule files declare matching top #!date and #!desc update timestamps', () => {
+  const dir = path.join(__dirname, '../modules');
+  const files = fs.readdirSync(dir).filter(name => name.endsWith('.sgmodule'));
+  assert(files.length >= 3, 'should check all repository modules');
+  for (const name of files) {
+    const text = fs.readFileSync(path.join(dir, name), 'utf8');
+    const dateMatch = text.match(/^#!date=(\d{4}-\d{2}-\d{2} \d{2}:\d{2})$/m);
+    assert(dateMatch, `${name} should include a formatted #!date timestamp`);
+    assert(text.includes(`（更新：${dateMatch[1]}）`), `${name} #!desc should display the same update timestamp`);
+  }
+});
+
 test('the adblock module routes the JD CDN directly and applies the SMZDM and Hupu filters', () => {
   const module = fs.readFileSync(path.join(__dirname, '../modules/adblock.sgmodule'), 'utf8');
   const dateMatch = module.match(/^#!date=(\d{4}-\d{2}-\d{2} \d{2}:\d{2})$/m);

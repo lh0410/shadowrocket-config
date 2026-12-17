@@ -167,3 +167,19 @@ class Rules(unittest.TestCase):
         self.assertIn("脚本基线差异 1 项", text)
         self.assertIn("保留上次发布版", text)
         self.assertIn("000000000000", text)
+
+    def test_all_modules_have_synced_top_timestamp(self):
+        modules = sorted((b.ROOT / "modules").glob("*.sgmodule"))
+        self.assertGreaterEqual(len(modules), 3)
+        for mod in modules:
+            text = mod.read_text(encoding="utf8")
+            date = b.extract_date(text)
+            self.assertIsNotNone(date, f"{mod.name} 缺少顶部 #!date=YYYY-MM-DD HH:MM")
+            desc = re.search(r"^#!desc=(.+)$", text, re.M)
+            self.assertIsNotNone(desc, f"{mod.name} 缺少 #!desc=")
+            self.assertIn(f"（更新：{date}）", desc[1], f"{mod.name} 的 #!desc 与 #!date 时间不一致")
+
+        # 内容未变化时 strip_date 应完全相等，确保不会因时间戳变化产生空提交
+        a = b.render(self.base, self.group, updated_at="2026-12-17 09:00")
+        c = b.render(self.base, self.group, updated_at="2026-12-18 05:23")
+        self.assertEqual(b.strip_date(a), b.strip_date(c))
