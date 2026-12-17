@@ -4,7 +4,7 @@
 
 待审核项 0 项 · 需核查域名 0 个 · 脚本基线差异 0 项
 
-本次上游精选 12 个高频 MITM 分组 + 2 个零 MITM 纯域名分组（另含个人基线 3 个主力应用），共 153 条上游输入规则。合并模块共含 38 个 MITM 主机，其中 0 个通配符。
+本次上游精选 11 个高频 MITM 分组 + 3 个零 MITM 纯域名分组（另含个人基线 3 个主力应用），共 148 条上游输入规则。合并模块共含 37 个 MITM 主机，其中 0 个通配符。
 
 [最近执行记录及时间](https://github.com/lh0410/shadowrocket-config/actions/workflows/adblock.yml) · 静态检查不代表手机实际命中。
 
@@ -36,13 +36,13 @@
 | 闲鱼 | MITM | 2 | 24 | 24 | Rule:2 / URL Rewrite:1 / Body Rewrite:8 / Map Local:6 / Script:7 |
 | 淘宝 | MITM | 3 | 43 | 40 | Rule:32 / Map Local:9 / Script:2 |
 | 盒马 | MITM | 2 | 7 | 7 | URL Rewrite:1 / Map Local:5 / Script:1 |
-| 京东 | MITM | 1 | 18 | 18 | Rule:16 / URL Rewrite:1 / Script:1 |
 | 拼多多 | MITM | 3 | 3 | 3 | URL Rewrite:1 / Body Rewrite:1 / Map Local:1 |
 | 美团 & 美团外卖 | MITM | 4 | 7 | 7 | Map Local:7 |
 | 米家 | MITM | 1 | 3 | 3 | Rule:1 / Map Local:2 |
 | 滴滴出行 | MITM | 7 | 11 | 11 | Map Local:1 / Script:10 |
 | 中国联通 | MITM | 2 | 5 | 5 | Rule:1 / Map Local:4 |
 | 12306 | MITM | 1 | 1 | 1 | Script:1 |
+| 京东 | 纯域名 | 0 | 13 | 13 | Rule:13 |
 | 美团 | 纯域名 | 0 | 10 | 10 | Rule:10 |
 | 网易云音乐 | 纯域名 | 0 | 5 | 5 | Rule:5 |
 
@@ -53,12 +53,11 @@
 | [奶思](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Shadowrocket/module/blockAds.srmodule) | 2026-12-12 23:23:38 | 下载成功 |
 | [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-17 07:42:33 | 下载成功 |
 
-共校验 9 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。
+共校验 8 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。
 
 <details><summary>脚本 SHA-256 前 12 位</summary>
 
 - [didiAds.js](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/didi/didiAds.js) `c4f17a8ca8b2`
-- [jingdong.js](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/jingdong/jingdong.js) `3e7cc975f898`
 - [myBlockAds.js](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/myBlockAds.js) `4cf621004248`
 - [Smzdm.js](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js) `611b9fa8cb10`
 - [smzdm_ads.js](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js) `8e8b27474b27`

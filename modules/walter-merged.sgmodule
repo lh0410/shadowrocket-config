@@ -103,6 +103,10 @@ DOMAIN-SUFFIX,stat.simba.taobao.com,REJECT
 DOMAIN-SUFFIX,m-adash.m.taobao.com,REJECT
 # 淘宝
 DOMAIN-SUFFIX,adashbc.m.taobao.com,REJECT
+# 米家
+DOMAIN,sdkconfig.ad.xiaomi.com,REJECT
+# 中国联通
+DOMAIN-SUFFIX,m1.ad.10010.com,REJECT
 # 京东
 DOMAIN-SUFFIX,jzt.jd.com,REJECT
 # 京东
@@ -129,16 +133,6 @@ DOMAIN-SUFFIX,mapi.m.jd.com,REJECT
 DOMAIN-SUFFIX,ad.3.cn,REJECT
 # 京东
 DOMAIN-SUFFIX,jd.c-ptsp.com.cn,REJECT
-# 京东
-DOMAIN,dns.jd.com,REJECT
-# 京东
-IP-CIDR,101.124.19.122/32,REJECT,no-resolve
-# 京东
-IP-CIDR6,2402:db40:5100:1011::5/128,REJECT,no-resolve
-# 米家
-DOMAIN,sdkconfig.ad.xiaomi.com,REJECT
-# 中国联通
-DOMAIN-SUFFIX,m1.ad.10010.com,REJECT
 # 美团
 DOMAIN-SUFFIX,meituan.xn,REJECT
 # 美团
@@ -179,8 +173,6 @@ DOMAIN,httpdns.music.163.com,REJECT
 ^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/1\.0 - reject
 # 盒马
 ^https?:\/\/acs(\.|-)m\.(taobao|freshippo)\.com\/gw\/mtop\.wdk\.hippotown\.tabbar\.info - reject
-# 京东
-^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=getWidgetV1052 - reject
 # 拼多多
 ^https?:\/\/api\.(pinduoduo|yangkeduo)\.com\/api\/cappuccino\/splash - reject
 
@@ -320,8 +312,6 @@ http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post
 淘宝_843629b9d0 = type=http-response, pattern=^https?:\/\/poplayer\.template\.alibaba\.com\/\w+\.json, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/myBlockAds.js, requires-body=true, timeout=60
 # 盒马
 盒马_be1fb6c8b0 = type=http-response, pattern=^https?:\/\/acs(\.|-)m\.(taobao|freshippo)\.com\/gw\/mtop\.wdk\.render\.query(?>indexpage|mypage|tabfeedstream), script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/freshippo.js, requires-body=true, timeout=60
-# 京东
-京东_100492b2d1 = type=http-response, pattern=^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=(deliverLayer|getTabHomeInfo|myOrderInfo|orderTrackBusiness|personinfoBusiness|start|welcomeHome), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/jingdong/jingdong.js, requires-body=true, timeout=60
 # 滴滴出行
 滴滴出行_f98e7e12fa = type=http-response, pattern=^https?:\/\/ct\.xiaojukeji\.com\/agent\/v3\/feeds, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/didi/didiAds.js, requires-body=true, timeout=60
 # 滴滴出行
@@ -346,4 +336,4 @@ http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post
 12306_0dca21eb10 = type=http-request, pattern=^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList, script-path=https://raw.githubusercontent.com/kokoryh/Script/master/js/12306.js, requires-body=true, timeout=60
 
 [MITM]
-hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, edith.xiaohongshu.com, m5.amap.com, amap-aos-info-nogw.amap.com, mp.weixin.qq.com, acs.m.goofish.com, g-acs.m.goofish.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs-m.freshippo.com, api.m.jd.com, api.pinduoduo.com, api.yangkeduo.com, mobile.yangkeduo.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, wmapi.meituan.com, home.mi.com, res.xiaojukeji.com, common.diditaxi.com.cn, hd.xiaojukeji.com, freight.xiaojukeji.com, daijia.kuaidadi.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, m.client.10010.com, res.mall.10010.cn, ad.12306.cn
+hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, edith.xiaohongshu.com, m5.amap.com, amap-aos-info-nogw.amap.com, mp.weixin.qq.com, acs.m.goofish.com, g-acs.m.goofish.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs-m.freshippo.com, api.pinduoduo.com, api.yangkeduo.com, mobile.yangkeduo.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, wmapi.meituan.com, home.mi.com, res.xiaojukeji.com, common.diditaxi.com.cn, hd.xiaojukeji.com, freight.xiaojukeji.com, daijia.kuaidadi.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, m.client.10010.com, res.mall.10010.cn, ad.12306.cn

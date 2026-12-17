@@ -5,7 +5,6 @@
     "闲鱼": "acs.m.goofish.com g-acs.m.goofish.com",
     "淘宝": "acs.m.taobao.com guide-acs.m.taobao.com poplayer.template.alibaba.com",
     "盒马": "acs.m.taobao.com acs-m.freshippo.com",
-    "京东": "api.m.jd.com",
     "拼多多": "api.pinduoduo.com api.yangkeduo.com mobile.yangkeduo.com",
     "美团 & 美团外卖": "img.meituan.net s3plus.meituan.net flowplus.meituan.net wmapi.meituan.com",
     "米家": "home.mi.com",
@@ -14,6 +13,7 @@
     "12306": "ad.12306.cn"
   },
   "domain_only": [
+    "京东",
     "美团",
     "网易云音乐"
   ]

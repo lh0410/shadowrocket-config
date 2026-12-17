@@ -36,7 +36,7 @@
 
 - 先添加合并版，停用原 walter去广告、墨鱼去开屏 2.0、高德、闲鱼、微信小程序和小红书专项，再启用合并版。旧模块可保留用于回退。不要同时开启两套。保留本地证书固定、walter个人配置及 WeatherKit 等独立模块。
 - 原 modules/adblock.sgmodule 继续作为个人规则基线并优先生效（内置什么值得买、虎扑无广告 JSON、小红书首页/本地流视频过滤、京东 CDN 直连与 12306 直连例外）。
-- 上游以奶思（`fmz200/wool_scripts`）原生 Shadowrocket 模块为唯一主基线，按 [高频应用清单](config/apps.json) 分层精选：`mitm` 仅覆盖高频主力 App 且严禁通配符域名（合并后共 38 个精确主机）；`domain_only` 仅提取不触发 HTTPS 解密的纯域名广告拦截（如美团、网易云音乐）。自动跳过金融/支付/证券类应用、模板占位符脚本及已知脏规则，并强制保护 `dgstatic.jd.com` 与 `goblin.hupu.com`。
+- 上游以奶思（`fmz200/wool_scripts`）原生 Shadowrocket 模块为唯一主基线，按 [高频应用清单](config/apps.json) 分层精选：`mitm` 仅覆盖高频主力 App 且严禁通配符域名（合并后共 37 个精确主机）；`domain_only` 仅提取不触发 HTTPS 解密的纯域名广告拦截（如京东、美团、网易云音乐）。自动跳过金融/支付/证券类应用、模板占位符脚本及已知脏规则，并强制保护 `dgstatic.jd.com` 与 `goblin.hupu.com`。
 - 主配置使用 `AdRules` 的 `DOMAIN-SET`（`adrules_domainset.txt`）零解密拦截通用广告域名，构建器同步校验模块主机与 AdRules 的交集。
 
 ### 构建与维护

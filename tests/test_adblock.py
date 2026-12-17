@@ -29,6 +29,10 @@ class Rules(unittest.TestCase):
         self.assertNotIn("goblin.hupu.com,REJECT", self.module)
         self.assertIn("DOMAIN,ad.12306.cn,DIRECT", self.module)
         self.assertIn("edith.xiaohongshu.com", self.module)
+        self.assertNotIn("api.m.jd.com", b.hostnames(self.module))
+        self.assertNotIn("DOMAIN,dns.jd.com,REJECT", self.module)
+        self.assertNotIn("101.124.19.122", self.module)
+        self.assertIn("DOMAIN-SUFFIX,jzt.jd.com,REJECT", self.module)
         self.assertNotIn("type=cron", self.module)
 
     def test_selection_scope_and_no_wildcards(self):
