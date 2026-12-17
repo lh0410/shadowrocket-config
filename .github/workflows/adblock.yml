@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/adblock.yml'
       - 'scripts/build_adblock.py'
+      - 'scripts/hupu-adblock.js'
       - 'config/*.json'
       - 'modules/adblock.sgmodule'
       - 'tests/test_adblock.py'
@@ -82,6 +83,6 @@ jobs:
             git push origin HEAD:main
           fi
           if [[ "$STATUS" != 0 ]]; then
-            echo "::error::规则变化待审核，保留原订阅"
+            echo "::error::规则或脚本指纹变化待审核，保留原订阅"
             exit 1
           fi

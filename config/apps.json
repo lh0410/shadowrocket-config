@@ -1,36 +1,20 @@
 {
-  "special": ["高德", "闲鱼", "微信", "小红书"],
-  "startup": {
-    "12306": "ad.12306.cn",
-    "douban": "api.douban.com",
-    "didichuxing": "res.xiaojukeji.com",
-    "didachuxing": "*.didapinche.com",
-    "elema": "elemecdn.com fuss10.elemecdn.com",
-    "echongdian": "cdn-evone-ceph.echargenet.com",
-    "feizhu": "acs.m.taobao.com",
-    "hema": "acs.m.taobao.com acs-m.freshippo.com",
-    "hupu": "games.mobileapi.hupu.com i1.hoopchina.com.cn",
-    "jingdong[invalid]": "api.m.jd.com bdsp-x.jd.com dsp-x.jd.com",
-    "kfc": "res.kfc.com.cn dynamicad.kfc.com.cn",
-    "kuake": "open-cms-api.quark.cn",
-    "MeiTuan": "img.meituan.net s3plus.meituan.net flowplus.meituan.net p*.meituan.net",
-    "MeiTuanWaiMai": "img.meituan.net wmapi.meituan.com www.meituan.com",
-    "maidanglao": "api.mcd.cn",
-    "mijia": "home.mi.com",
-    "pinduoduo": "api.pinduoduo.com api.yangkeduo.com",
-    "QuNaEr": "homefront.qunar.com client.qunar.com",
-    "shanmu": "api-sams.walmartmobile.cn",
-    "shenmezhidemai": "*.zdmimg.com",
-    "spotify": "spclient.wg.spotify.com",
-    "TengXunShouJiGuanJia": "otheve.beacon.qq.com",
-    "tongchenglvxing": "tcmobileapi.17usoft.com",
-    "taobao": "guide-acs.m.taobao.com",
-    "tianmao": "guide-acs.m.taobao.com",
-    "weipinhui": "mapi.appvipshop.com b.appsimg.com",
-    "WeChat": "mp.weixin.qq.com",
-    "XieCheng": "ma-adx.ctrip.com",
-    "yitao": "acs.m.taobao.com",
-    "youdaocidian": "cdke.youdao.com gorgon.youdao.com",
-    "zhongguoliantong": "m.client.10010.com"
-  }
+  "mitm": {
+    "高德地图": "m5.amap.com amap-aos-info-nogw.amap.com",
+    "微信公众号": "mp.weixin.qq.com",
+    "闲鱼": "acs.m.goofish.com g-acs.m.goofish.com",
+    "淘宝": "acs.m.taobao.com guide-acs.m.taobao.com poplayer.template.alibaba.com",
+    "盒马": "acs.m.taobao.com acs-m.freshippo.com",
+    "京东": "api.m.jd.com",
+    "拼多多": "api.pinduoduo.com api.yangkeduo.com mobile.yangkeduo.com",
+    "美团 & 美团外卖": "img.meituan.net s3plus.meituan.net flowplus.meituan.net wmapi.meituan.com",
+    "米家": "home.mi.com",
+    "滴滴出行": "res.xiaojukeji.com common.diditaxi.com.cn hd.xiaojukeji.com freight.xiaojukeji.com daijia.kuaidadi.com ct.xiaojukeji.com conf.diditaxi.com.cn",
+    "中国联通": "m.client.10010.com res.mall.10010.cn",
+    "12306": "ad.12306.cn"
+  },
+  "domain_only": [
+    "美团",
+    "网易云音乐"
+  ]
 }

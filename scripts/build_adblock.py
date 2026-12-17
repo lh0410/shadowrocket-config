@@ -1,4 +1,4 @@
-"""Compile selected QX sources into one Shadowrocket module. Never execute upstream JS."""
+"""从原生 Shadowrocket 上游模块按高频应用精选合并，并执行规则与脚本指纹审核。绝不执行上游 JS。"""
 import argparse
 import hashlib
 import json
@@ -14,30 +14,58 @@ BASE = ROOT / "modules/adblock.sgmodule"
 TARGET = ROOT / "modules/walter-merged.sgmodule"
 REPORT = ROOT / "adblock-report.md"
 LOCK = ROOT / "config/approved.json"
+SCRIPT_LOCK = ROOT / "config/script-sha256.json"
 RAW = "https://raw.githubusercontent.com/"
-MO = RAW + "ddgksf2013/Rewrite/master/AdBlock/"
+
 SOURCES = {
-    "开屏": "https://ddgksf2013.top/rewrite/StartUpAds.conf",
-    "高德": MO + "AmapAds.conf",
-    "闲鱼": MO + "GoofishAds.conf",
-    "微信": MO + "Applet.conf",
-    "小红书": "https://ddgksf2013.top/rewrite/XiaoHongShuBlockVideo.conf",
     "奶思": RAW + "fmz200/wool_scripts/main/Shadowrocket/module/blockAds.srmodule",
-    "聚合": RAW + "ithtelab/sr-adblock/release/module/ads-all.srmodule",
-    "黑白": RAW + "blackmatrix7/ios_rule_script/master/script/startup/startup.sgmodule",
-    "AdRules": RAW + "Cats-Team/AdRules/main/adrules.list",
+    "AdRules": RAW + "Cats-Team/AdRules/main/adrules_domainset.txt",
 }
-SPECIAL = ("高德", "闲鱼", "微信", "小红书")
+
+SECTIONS = ("Rule", "Header Rewrite", "URL Rewrite", "Map Local", "Body Rewrite", "Script")
+DOMAIN_RULE_PREFIXES = ("DOMAIN,", "DOMAIN-SUFFIX,", "DOMAIN-KEYWORD,", "IP-CIDR,", "IP-CIDR6,")
+
+# 个人基线保护域：严禁上游引入对这些主机的拦截或重写，保障虎扑不白屏、值得买跳转京东、12306 脚本直连
+PROTECTED_HOSTS = ("dgstatic.jd.com", "goblin.hupu.com")
+
+# 剔除上游分组中混入的无关域、已整域拦截的冗余重写或已知错误正则
+SKIP = {
+    "高德地图": (
+        "shouji.sougou.com",
+        "u51.me",
+        "optimus-ads\\.amap\\.com\\/uploadimg",
+        "optimus-ads.amap.com/uploadimg",
+    ),
+    "中国联通": (
+        "[^(apple|10010)]",
+        "m1\\.ad\\.10010\\.com\\/noticeMag",
+        "m1.ad.10010.com/noticeMag",
+    ),
+}
+
+# 允许引用的上游脚本仓库白名单前缀
+ALLOWED_SCRIPT_PREFIXES = (
+    RAW + "lh0410/shadowrocket-config/",
+    RAW + "fmz200/wool_scripts/",
+    RAW + "ishowshu/qx/",
+    RAW + "zirawell/R-Store/",
+    RAW + "kokoryh/Script/",
+)
 
 
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def fetch(url, cache=None, offline=False):
-    path = cache / digest(url) if cache else None
-    if offline:
-        return path.read_text(encoding="utf8")
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_bytes(text.encode())
+    tmp.replace(path)
+
+
+def fetch_raw(url):
+    """仅从网络下载并做基本安全校验，不直接写缓存，确保整批成功后再原子落盘。"""
     for attempt in range(3):
         try:
             with urlopen(Request(url, headers={"User-Agent": "Shadowrocket/2.2.66"}), timeout=25) as resp:
@@ -49,9 +77,6 @@ def fetch(url, cache=None, offline=False):
             text = data.decode("utf-8-sig").replace("\r\n", "\n")
             if text.lstrip().startswith("<") or "\x00" in text:
                 raise ValueError("返回网页或二进制")
-            if path:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(text.encode())
             return text
         except (OSError, ValueError) as exc:
             if attempt == 2:
@@ -59,228 +84,323 @@ def fetch(url, cache=None, offline=False):
             time.sleep(2 ** attempt)
 
 
+def fetch(url, cache=None, offline=False):
+    path = cache / digest(url) if cache else None
+    if offline:
+        return path.read_text(encoding="utf8")
+    text = fetch_raw(url)
+    if path:
+        write(path, text)
+    return text
+
+
 def download(cache, offline):
-    def get(key):
-        return fetch(SOURCES[key], cache, offline)
+    """整批下载全部源并校验通过后再统一写缓存，避免中途失败导致新旧缓存混杂。"""
+    if offline:
+        return {key: fetch(url, cache, offline=True) for key, url in SOURCES.items()}
     with ThreadPoolExecutor(4) as pool:
-        return dict(zip(SOURCES, pool.map(get, SOURCES)))
-
-
-# The startup list contains adjacent apps under the same heading.
-SKIP = {
-    "hupu": ("goblin",),   # native JSON from the personal script takes precedence
-    "elema": ("elecfans",),
-    "MeiTuan": ("peisongapi",),
-    "spotify": ("musical",),
-    "XieCheng": ("baidu",),
-}
+        results = dict(zip(SOURCES, pool.map(fetch_raw, SOURCES.values())))
+    if cache:
+        for url, text in zip(SOURCES.values(), results.values()):
+            write(cache / digest(url), text)
+    return results
 
 
 def hostnames(text):
-    return list(dict.fromkeys(h.strip() for line in text.splitlines()
-                if line.startswith("hostname = ") for h in line.split("=", 1)[1].replace("%APPEND%", "").split(",")
-                if h.strip()))
+    return list(dict.fromkeys(
+        h.strip()
+        for line in text.splitlines()
+        if line.startswith("hostname = ")
+        for h in line.split("=", 1)[1].replace("%APPEND%", "").split(",")
+        if h.strip()
+    ))
 
 
-def select(data, apps):
-    groups = {}
-    for name in apps["special"]:
-        if name not in SPECIAL:
-            raise ValueError(name)
-        groups[name] = {"hosts": hostnames(data[name]), "rules": []}
-    for tag, hosts in apps["startup"].items():
-        groups[tag] = {"hosts": hosts.split(), "rules": []}
-    for name in [*apps["special"], "开屏"]:
-        tag = name
-        for raw in data[name].splitlines():
-            line = raw.strip()
-            if name == "开屏" and line.startswith("# > "):
-                tag = line[4:].strip()
-            if name == "开屏" and tag not in apps["startup"]:
-                continue
-            if not line or line.startswith(("#", ";", "//", "hostname =", "[")):
-                continue
-            if any(word in line for word in SKIP.get(tag, ())):
-                continue
-            groups[tag]["rules"].append(line)
-    for key, group in groups.items():
-        if not group["rules"] or not group["hosts"]:
-            raise ValueError(f"{key} 缺少规则或域名")
-        if not all(re.fullmatch(r"[\w*-]+(?:\.[\w-]+)+", h) for h in group["hosts"]):
-            raise ValueError(f"{key} 非法域名")
-    return groups
-
-
-def norm(pattern):
-    return re.sub(r"^\^?https?\??://", "", pattern.replace("(http|https)", "https?").replace("\\/", "/").replace("\\.", "."))
-
-
-def convert(line):
-    if line.startswith(("host,", "host-suffix,")):
-        kind, host, policy = map(str.strip, line.split(","))
-        if policy not in ("direct", "reject") or not re.fullmatch(r"[\w.-]+", host):
-            raise ValueError(line)
-        return "Rule", ("DOMAIN" if kind == "host" else "DOMAIN-SUFFIX") + f",{host},{policy.upper()}"
-    pattern, action = line.split(" url ", 1)
-    # Avoid comma-separated parameter parsing splitting the AMDC pattern.
-    pattern = pattern.replace(r"(\.[a-zA-Z0-9_-]+){1,4}", r"\.[a-zA-Z0-9_-]+" + r"(?:\.[a-zA-Z0-9_-]+)?" * 3)
-    pattern = pattern.replace("[a-zA-Z]{2,}", "[a-zA-Z][a-zA-Z]+")
-    if pattern.endswith("idlemtopsearch.search"):
-        pattern += r"(?:/|\?|$)"
-    re.compile(pattern)
-    if action == "reject-200":
-        pattern = pattern.replace(r"\d{3,4}", r"\d\d\d\d?")
-        if "," in pattern:
-            raise ValueError("URL-REGEX comma")
-        return "Rule", f"URL-REGEX,{pattern},REJECT-200"
-    if action == "reject":
-        return "URL Rewrite", pattern + " - reject"
-    if action in ("reject-img", "reject-dict"):
-        body = "data-type=tiny-gif" if action == "reject-img" else 'data-type=text data="{}" header="Content-Type:application/json"'
-        return "Map Local", f"{pattern} {body}"
-    if action.startswith("jsonjq-response-body '") and action.endswith("'"):
-        return "Body Rewrite", "http-response-jq " + pattern + " " + action.split(" ", 1)[1]
-    if action.startswith("response-body "):
-        old, new = action[14:].split(" response-body ")
-        return "Body Rewrite", f"http-response {pattern} {old} {new}"
-    kind, url = action.split(" ", 1)
-    if "," in pattern:
-        raise ValueError("Script pattern contains comma")
-    direction = {"script-response-body": "response", "script-analyze-echo-response": "request"}[kind]
-    if not re.fullmatch(r"https://raw\.githubusercontent\.com/ddgksf2013/Scripts/(refs/heads/)?master/[\w.-]+\.js", url):
-        raise ValueError("非预期脚本 " + url)
-    return "Script", f"type=http-{direction}, pattern={pattern}, script-path={url}, requires-body=true, timeout=10"
-
-
-def split_base(text):
+def split_sections(text):
     sections = {}
-    for line in text.splitlines():
-        if line.startswith("["):
-            section = line[1:-1]
-            sections[section] = []
-        elif line.strip() and not line.startswith(("#", "hostname =")):
-            sections[section].append(line)
+    current = None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("[") and line.endswith("]"):
+            current = line[1:-1]
+            sections.setdefault(current, [])
+        elif current and line and not line.startswith(("#", ";", "hostname =")):
+            sections[current].append(line)
     return sections
 
 
+def parse_adrules(text):
+    """兼容 AdRules 的 DOMAIN-SET（+.domain）与 RULE-SET（DOMAIN-SUFFIX,domain）两种格式。"""
+    domains = set()
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("+."):
+            domains.add(line[2:].lower())
+        elif line.startswith("DOMAIN-SUFFIX,"):
+            domains.add(line.split(",", 2)[1].strip().lower())
+    return domains
+
+
+def check_sources(data):
+    ns_text = data["奶思"]
+    if ns_text.count("# > ") < 100 or "[Map Local]" not in ns_text or "[Script]" not in ns_text:
+        raise ValueError("奶思上游模块格式异常")
+    domains = parse_adrules(data["AdRules"])
+    if len(domains) < 10000:
+        raise ValueError("AdRules 域名列表异常")
+    return domains
+
+
+def parse_naisi_groups(text):
+    """按 [Section] 与 `# > 应用名` 解析奶思原生 Shadowrocket 模块。"""
+    parsed = {}
+    section = None
+    group = None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            group = None
+            continue
+        if line.startswith("# > "):
+            group = line[4:].strip()
+            continue
+        if not section or not group or section not in SECTIONS:
+            continue
+        if not line or line.startswith(("#", ";", "//", "hostname =")):
+            continue
+        parsed.setdefault(group, []).append((section, line))
+    return parsed
+
+
+def validate_rule(section, line):
+    """验证单条原生规则的语法、保护域名约束与脚本地址白名单。"""
+    normalized = line.lower().replace("\\.", ".")
+    for protected in PROTECTED_HOSTS:
+        if protected in normalized:
+            raise ValueError(f"上游规则触碰个人保护域名 {protected}: {line[:120]}")
+    if "{{{" in line or "}}}" in line:
+        raise ValueError(f"上游规则包含未展开模板参数: {line[:120]}")
+
+    if section == "Rule":
+        if line.startswith("URL-REGEX,"):
+            parts = line.split(",", 2)
+            if len(parts) != 3:
+                raise ValueError(f"URL-REGEX 格式错误: {line}")
+            re.compile(parts[1].strip('"'))
+        return
+    if section == "Script":
+        if " = " not in line or "pattern=" not in line or "script-path=" not in line:
+            raise ValueError(f"Script 格式错误: {line[:120]}")
+        pat = line.split("pattern=", 1)[1].split(", script-path=", 1)[0]
+        if "," in pat:
+            raise ValueError(f"Script pattern 含未转义逗号: {pat}")
+        re.compile(pat)
+        url = re.search(r"script-path=([^,\s]+)", line)
+        if not url or not url[1].startswith(ALLOWED_SCRIPT_PREFIXES):
+            raise ValueError(f"非白名单脚本地址: {url[1] if url else line}")
+        return
+    if section == "Body Rewrite":
+        parts = line.split()
+        if len(parts) < 3 or parts[0] not in ("http-response", "http-response-jq"):
+            raise ValueError(f"Body Rewrite 格式错误: {line[:120]}")
+        re.compile(parts[1])
+        return
+    if section in ("URL Rewrite", "Map Local", "Header Rewrite"):
+        re.compile(line.split()[0])
+
+
+def select(data, apps):
+    """按 apps.json 精选高频 MITM 分组与零 MITM 纯域名分组。"""
+    upstream = parse_naisi_groups(data["奶思"])
+    mitm_cfg = apps.get("mitm", {})
+    domain_only_cfg = apps.get("domain_only", [])
+    overlap = set(mitm_cfg) & set(domain_only_cfg)
+    if overlap:
+        raise ValueError(f"分组同时出现在 mitm 与 domain_only: {sorted(overlap)}")
+
+    groups = {}
+    for name, raw_hosts in mitm_cfg.items():
+        hosts = raw_hosts.split() if isinstance(raw_hosts, str) else list(raw_hosts)
+        if not hosts or not all(re.fullmatch(r"[\w*-]+(?:\.[\w-]+)+", h) for h in hosts):
+            raise ValueError(f"{name} 存在非法或空 MITM 域名")
+        if any("*" in h for h in hosts):
+            raise ValueError(f"{name} 禁止配置通配符 MITM 域名: {hosts}")
+        raw_rules = upstream.get(name, [])
+        rules = []
+        for sec, line in raw_rules:
+            if any(word in line for word in SKIP.get(name, ())):
+                continue
+            validate_rule(sec, line)
+            rules.append(f"[{sec}] {line}")
+        if not rules:
+            raise ValueError(f"{name} 未匹配到任何有效规则")
+        groups[name] = {"mode": "mitm", "hosts": hosts, "rules": rules}
+
+    for name in domain_only_cfg:
+        raw_rules = upstream.get(name, [])
+        rules = []
+        for sec, line in raw_rules:
+            if sec != "Rule" or not line.startswith(DOMAIN_RULE_PREFIXES):
+                continue
+            if any(word in line for word in SKIP.get(name, ())):
+                continue
+            validate_rule(sec, line)
+            rules.append(f"[{sec}] {line}")
+        if not rules:
+            raise ValueError(f"{name} 未匹配到任何纯域名拦截规则")
+        groups[name] = {"mode": "domain_only", "hosts": [], "rules": rules}
+
+    return groups
+
+
+def norm_pattern(pattern):
+    return re.sub(
+        r"^\^?https?\??://",
+        "",
+        pattern.replace("(http|https)", "https?").replace("\\/", "/").replace("\\.", "."),
+    )
+
+
+def rule_key(section, line):
+    """生成跨个人基线与上游分组的规范化去重键和动作标识。"""
+    if section == "Rule":
+        if line.startswith(("DOMAIN,", "DOMAIN-SUFFIX,", "DOMAIN-KEYWORD,")):
+            kind, target, policy = (p.strip() for p in line.split(",", 2))
+            # 同一域名同时出现 DOMAIN 与 DOMAIN-SUFFIX 时按目标主机归一化，避免重复
+            norm_kind = "HOST" if kind in ("DOMAIN", "DOMAIN-SUFFIX") else kind
+            return f"Rule:{norm_kind}:{target.lower()}", policy.upper()
+        if line.startswith(("IP-CIDR,", "IP-CIDR6,")):
+            parts = [p.strip() for p in line.split(",")]
+            return f"Rule:{parts[0]}:{parts[1]}", parts[2].upper()
+        if line.startswith("URL-REGEX,"):
+            _, pat, policy = line.split(",", 2)
+            return f"URL:{norm_pattern(pat.strip('\"'))}", policy.upper()
+        return f"Rule:{line}", line
+    if section == "Script":
+        body = line.split(" = ", 1)[1].strip()
+        pat = body.split("pattern=", 1)[1].split(", script-path=", 1)[0]
+        return f"Script:{norm_pattern(pat)}", body
+    if section == "Body Rewrite":
+        parts = line.split(None, 2)
+        return f"Body:{norm_pattern(parts[1])}", f"{parts[0]} {parts[2]}"
+    if section in ("URL Rewrite", "Map Local", "Header Rewrite"):
+        parts = line.split(None, 1)
+        return f"{section}:{norm_pattern(parts[0])}", parts[1]
+    return f"{section}:{line}", line
+
+
 def render(base, groups):
-    sections = split_base(base)
+    """以个人基线 adblock.sgmodule 为首，按原生分区合并精选规则并防重名/冲突。"""
+    sections = split_sections(base)
     hosts = dict.fromkeys(hostnames(base))
     seen = {}
+    base_keys = set()
+
+    # 先将个人基线录入去重表，确保个人基线绝对优先且不被上游覆盖或冲突
+    for sec, lines in sections.items():
+        for line in lines:
+            k, action = rule_key(sec, line)
+            seen[k] = (action, "个人基线")
+            base_keys.add(k)
+
     for name, group in groups.items():
         hosts.update(dict.fromkeys(group["hosts"]))
-        for line in group["rules"]:
-            key = norm(line.split(" url ")[0]) if " url " in line else line.rsplit(",", 1)[0].strip()
-            section, rule = convert(line)
-            if key in seen:
-                if seen[key] != line.split(" url ")[-1]:
-                    raise ValueError(f"同接口响应冲突 {name} {key}")
+        for entry in group["rules"]:
+            sec, line = entry[1:].split("] ", 1)
+            k, action = rule_key(sec, line)
+            if k in seen:
+                prev_action, prev_owner = seen[k]
+                if prev_owner == "个人基线":
+                    if prev_action != action:
+                        raise ValueError(f"上游规则与个人基线冲突 {name}: {line[:120]}")
+                    continue
+                if prev_action != action:
+                    raise ValueError(f"上游同接口响应冲突 {name} vs {prev_owner}: {k}")
                 continue
-            seen[key] = line.split(" url ")[-1]
-            if section == "Script":
-                rule = f"{name}_{digest(rule)[:10]} = {rule}"
-            sections.setdefault(section, []).extend([f"# {name}", rule])
-    out = ["#!name=walter去广告（精选合并）", "#!desc=个人规则优先，启用前停用旧版、墨鱼去开屏和已合并的专项模块。",
-           "# 自动生成，来源及署名见 adblock-report.md。墨鱼 @ddgksf2013、奶思 fmz200、怎么肥事、lh0410。",
-           "# 什么值得买规则沿用 GPL-3.0，见 licenses/fmz200-wool_scripts-GPL-3.0.txt。"]
-    for section in ("Rule", "URL Rewrite", "Map Local", "Body Rewrite", "Script"):
-        if sections.get(section):
-            out.extend(["", f"[{section}]", *sections[section]])
+            seen[k] = (action, name)
+            out_line = line
+            if sec == "Script":
+                # 统一用分组名 + 规则哈希命名，防止上游同名脚本（如滴滴多条均叫“滴滴出行”）互相覆盖
+                body = line.split(" = ", 1)[1].strip()
+                out_line = f"{name}_{digest(body)[:10]} = {body}"
+            sections.setdefault(sec, []).extend([f"# {name}", out_line])
+
+    out = [
+        "#!name=walter去广告（精选合并）",
+        "#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。",
+        "# 自动生成，来源及署名见 adblock-report.md。奶思 fmz200、怎么肥事、zirawell、ishowshu、kokoryh、lh0410。",
+        "# 奶思规则与什么值得买规则沿用 GPL-3.0，见 licenses/fmz200-wool_scripts-GPL-3.0.txt。",
+    ]
+    for sec in SECTIONS:
+        if sections.get(sec):
+            out.extend(["", f"[{sec}]", *sections[sec]])
     out.extend(["", "[MITM]", "hostname = %APPEND% " + ", ".join(hosts)])
     return "\n".join(out) + "\n"
 
 
-def evidence(text):
-    """Compare endpoint signatures, keeping action types distinct."""
-    records = {}
-    for line in text.splitlines():
-        if line.startswith(("#", ";")):
-            continue
-        match = re.search(r"(?:^|pattern=|^http-response(?:-jq)? )(\^?https?[^,\s]+)", line)
-        if not match:
-            continue
-        key = norm(match[1])
-        if "script-path=" in line:
-            action = "JS"
-        elif "reject-200" in line.lower():
-            action = "200"
-        elif "reject" in line or "data-type=" in line:
-            action = "拦截"
-        else:
-            action = "改写"
-        records.setdefault(key, set()).add(action)
-    return records
-
-
-def check_sources(data):
-    refs = {k: evidence(data[k]) for k in ("奶思", "聚合", "黑白")}
-    if any(len(refs[k]) < n for k, n in zip(refs, (300, 300, 3))):
-        raise ValueError("对照源格式异常")
-    domains = set(re.findall(r"^DOMAIN-SUFFIX,([^\s,]+)", data["AdRules"], re.M))
-    if len(domains) < 10000 or data["开屏"].count("# > ") < 100:
-        raise ValueError("域名列表或开屏列表异常")
-    return refs, domains
-
-
 def manifest(groups):
-    return {k: {"hosts": v["hosts"].copy(), "rules": [digest(l) for l in v["rules"]]}
-            for k, v in groups.items()}
+    return {
+        k: {
+            "mode": v["mode"],
+            "hosts": v["hosts"].copy(),
+            "rules": [digest(r) for r in v["rules"]],
+        }
+        for k, v in groups.items()
+    }
 
 
-def safe_add(name, line, hosts, refs):
-    # Only literal ad paths on previously approved exact hosts, with corroboration.
-    # JS, wildcard hosts, altered responses and sr-adblock-only matches never pass.
-    if invalid(name) or name in SPECIAL or not line.endswith(" url reject-200"):
-        return False
-    path = line.split(" url ")[0].replace("\\/", "/").replace("\\.", ".")
-    m = re.fullmatch(r"\^https\??://([\w.-]+)/([\w/-]+)\$", path)
-    raw_host = line.replace("\\/", "/").split("://", 1)[-1]
-    if not m or not raw_host.startswith(m[1].replace(".", "\\.") + "/") or m[1] not in hosts or not {"ads", "advertisement", "splash"} & set(m[2].split("/")):
-        return False
-    key = norm(path)
-    actions = [refs[k][key] for k in ("奶思", "黑白") if key in refs[k]]
-    return bool(actions) and all(a in ({"200"}, {"拦截"}) for a in actions)
-
-
-def review(groups, old, refs):
+def review(groups, old_rules, scripts, old_scripts):
+    """严格审核门禁：任何分组、域名、规则变化，或远程脚本 SHA-256 变化均阻断自动发布。"""
     problems = []
-    for name in sorted(set(groups) ^ set(old)):
+    for name in sorted(set(groups) ^ set(old_rules)):
         problems.append(f"{name} 分组变化")
     for name, group in groups.items():
-        if name not in old:
+        if name not in old_rules:
             continue
-        accepted = old[name]["rules"]
-        if group["hosts"] != old[name]["hosts"]:
-            problems.append(f"{name} 域名变化")
-        current = [digest(line) for line in group["rules"]]
-        if [h for h in current if h in accepted] != accepted:
-            problems.append(f"{name} 已用规则删除、变更或顺序变化")
-        for line in group["rules"]:
-            if digest(line) not in accepted and not safe_add(name, line, group["hosts"], refs):
-                problems.append(f"{name} 新规则待审核 {digest(line)[:12]} {line[:180]}")
+        prev = old_rules[name]
+        if group["mode"] != prev.get("mode"):
+            problems.append(f"{name} 模式变化 ({prev.get('mode')} → {group['mode']})")
+        if group["hosts"] != prev.get("hosts", []):
+            problems.append(f"{name} MITM 域名变化")
+        accepted = prev.get("rules", [])
+        current = [digest(r) for r in group["rules"]]
+        if current != accepted:
+            added = [r for r in group["rules"] if digest(r) not in accepted]
+            removed = [h for h in accepted if h not in current]
+            if removed or [h for h in current if h in accepted] != [h for h in accepted if h in current]:
+                problems.append(f"{name} 已批准规则被移除、替换或重排（移除 {len(removed)} 条）")
+            for item in added:
+                problems.append(f"{name} 新规则待审核 {digest(item)[:12]} {item[:160]}")
+    for url in sorted(scripts.keys() | old_scripts.keys()):
+        old_sha = old_scripts.get(url)
+        new_sha = scripts.get(url)
+        if old_sha != new_sha:
+            fname = url.rsplit("/", 1)[-1]
+            problems.append(
+                f"脚本指纹变化 {fname}: {(old_sha or '无')[:12]} → {(new_sha or '无')[:12]}，请核对源码"
+            )
     return problems
 
 
 def clean(s):
-    return s.replace("|", "｜").replace("<", "＜").replace(">", "＞").replace(chr(96), "'").replace("@", "＠")
-
-
-def invalid(name):
-    return bool(re.search(r"\[(?:invalid|deprecated|disabled|失效|已失效)\]", name, re.I))
+    return s.replace("|", "｜").replace("<", "＜").replace(">", "＞").replace("`", "'").replace("@", "＠")
 
 
 def module_patterns(text):
-    """Index only the module that is published or has passed approval."""
-    for section, lines in split_base(text).items():
+    for section, lines in split_sections(text).items():
         for line in lines:
             if line.startswith("URL-REGEX,"):
                 _, pattern, action = line.split(",", 2)
+                pattern = pattern.strip('"')
             elif section == "Script":
                 pattern = line.split("pattern=", 1)[1].split(", script-path=", 1)[0]
                 action = "脚本"
             elif section == "Body Rewrite":
                 pattern, action = line.split()[1], "响应改写"
-            elif section in ("URL Rewrite", "Map Local"):
+            elif section in ("URL Rewrite", "Map Local", "Header Rewrite"):
                 pattern, action = line.split()[0], "重写"
             else:
                 continue
@@ -291,42 +411,42 @@ def domain_checks(module, domains):
     policies = []
     decrypted = set(hostnames(module))
     hosts = decrypted.copy()
-    for line in split_base(module)["Rule"]:
+    for line in split_sections(module).get("Rule", []):
         if line.startswith(("DOMAIN,", "DOMAIN-SUFFIX,")):
-            kind, host, policy = line.split(",")
-            if policy == "DIRECT":
+            kind, host, policy = (p.strip() for p in line.split(",", 2))
+            if policy.upper() == "DIRECT":
                 hosts.add(host)
-            policies.append((kind, host, policy))
+            policies.append((kind, host, policy.upper()))
     patterns = list(module_patterns(module))
     for h in sorted(hosts):
         if "*" in h:
             continue
-        hit = next((d for d in (".".join(h.split(".")[i:]) for i in range(h.count(".")))
-                    if d in domains), None)
+        hit = next(
+            (d for d in (".".join(h.split(".")[i:]) for i in range(h.count("."))) if d in domains),
+            None,
+        )
         if not hit:
             continue
-        matches = {p for kind, host, p in policies
-                   if h == host or (kind == "DOMAIN-SUFFIX" and h.endswith("." + host))}
+        matches = {
+            p for kind, host, p in policies
+            if h == host or (kind == "DOMAIN-SUFFIX" and h.endswith("." + host))
+        }
         actions = set()
         for regex, action in patterns if h in decrypted else ():
             prefix = regex.pattern.replace("\\/", "/").split("://", 1)
             if len(prefix) != 2:
                 continue
             authority = prefix[1].split("/", 1)[0]
-            # Ignore catch-all WordPress/AMDC handlers unrelated to the listed service.
-            if authority.startswith(")?") or "amdc/mobileDispatch" in prefix[1]:
-                continue
             try:
-                matched = re.fullmatch(authority, h)
+                if re.fullmatch(authority, h):
+                    actions.add(action)
             except re.error:
                 continue
-            if matched:
-                actions.add(action)
         if len(matches) > 1:
             status = "策略冲突，检查顺序"
         elif "DIRECT" in matches:
             status = "显式直连，保留例外"
-        elif actions & {"脚本", "响应改写", "DIRECT"}:
+        elif actions & {"脚本", "响应改写"}:
             status = "需核查，域名拦截可能抢先"
         elif matches or actions:
             status = "拦截重叠，范围或响应可能不同"
@@ -335,30 +455,12 @@ def domain_checks(module, domains):
         yield h, hit, status, "、".join(sorted(matches | actions)) or "—"
 
 
-def candidates(refs, module):
-    hosts = set(hostnames(module))
-    patterns = list(module_patterns(module))
-    existing = {norm(p.pattern) for p, _ in patterns}
-    for key in sorted(set().union(*refs.values()) - existing):
-        if key.split("/")[0] not in hosts or not re.search(r"splash|advert|/ads?\b|startup", key, re.I):
-            continue
-        # Only try a literal sample. A match cannot establish regex containment.
-        literal = key.removesuffix("$").replace(r"\?", "?")
-        actions = set()
-        if len(literal) <= 250 and re.fullmatch(r"[\w./?=&%-]+", literal):
-            actions = {action for p, action in patterns if p.search("https://" + literal)}
-        sources = "、".join(label(k) for k, r in refs.items() if key in r)
-        yield key, sources, sorted(actions)
-
-
-def label(key):
-    return {"黑白": "blackmatrix7", "聚合": "sr-adblock", "奶思": "fmz200",
-            "jingdong[invalid]": "京东（上游标记失效）"}.get(key, key)
-
-
 def source_date(text):
-    match = re.search(r"(?im)^.*?(?:@UpdateTime|#!date|#!update|# Update)[=:\s]+"
-                      r"(\d{4}-\d\d-\d\d(?: \d\d:\d\d:\d\d)?)", text[:2000])
+    match = re.search(
+        r"(?im)^.*?(?:@UpdateTime|#!date|#!update|# Update)[=:\s]+"
+        r"(\d{4}-\d\d-\d\d(?: \d\d:\d\d:\d\d)?)",
+        text[:2000],
+    )
     return match[1] if match else "未声明"
 
 
@@ -366,13 +468,13 @@ def diff_lines(groups, lock):
     for name in sorted(groups.keys() | lock.keys()):
         group = groups.get(name, {"rules": [], "hosts": []})
         prev = lock.get(name, {"rules": [], "hosts": []})
-        old = prev["rules"]
-        new = [digest(line) for line in group["rules"]]
-        for h in sorted(set(prev["hosts"]) ^ set(group["hosts"])):
+        old = prev.get("rules", [])
+        new = [digest(r) for r in group["rules"]]
+        for h in sorted(set(prev.get("hosts", [])) ^ set(group["hosts"])):
             yield f"{name} {'新增' if h in group['hosts'] else '移除'}主机 {h}"
-        for line in group["rules"]:
-            if digest(line) not in old:
-                yield f"{name} 新增或修改 {line[:180]}"
+        for item in group["rules"]:
+            if digest(item) not in old:
+                yield f"{name} 新增或修改 {item[:160]}"
         for sha in old:
             if sha not in new:
                 yield f"{name} 移除或替换旧规则 {sha[:12]}"
@@ -380,111 +482,142 @@ def diff_lines(groups, lock):
             yield f"{name} 原规则顺序或数量变化"
 
 
-def report(groups, lock, data, refs, domains, problems, candidate, published, scripts, offline):
+def report(groups, lock, data, domains, problems, candidate, published, scripts, old_scripts, offline):
     module = candidate or published
-    flags = [n for n in groups if invalid(n)]
-    baseline = json.loads((ROOT / "config/script-sha256.json").read_text(encoding="utf8"))
-    changed = sorted(u for u in scripts.keys() | baseline.keys() if scripts.get(u) != baseline.get(u))
+    changed_scripts = sorted(
+        u for u in scripts.keys() | old_scripts.keys() if scripts.get(u) != old_scripts.get(u)
+    )
     checks = list(domain_checks(module, domains))
     risks = sum(status.startswith(("需核查", "策略冲突")) for _, _, status, _ in checks)
-    overlaps, pending = [], []
-    for key, sources, actions in candidates(refs, module):
-        note = "、".join(actions) if actions else "待核对"
-        (overlaps if actions else pending).append(f"| {clean(key)} | {sources} | {note} |")
-    state = "审核未通过，保留上次发布版" if problems else (
-        "构建通过，模块内容未变化" if module == published else "构建通过，模块有更新")
-    out = ["# Walter 去广告检查报告", "", f"**{state}**", "",
-           f"上游标记失效 {len(flags)} 组 · 需核查域名 {risks} 个 · 脚本基线差异 {len(changed)} 项 · 候选接口 {len(pending)} 条",
-           "", f"本次输入 {len(groups)} 组，共 {sum(len(g['rules']) for g in groups.values())} 条去重前规则。"
-           f"模块含 {len(hostnames(module))} 个 MITM 条目，其中 {sum('*' in h for h in hostnames(module))} 个含通配符。",
-           "", "[最近执行记录及时间](https://github.com/lh0410/shadowrocket-config/actions/workflows/adblock.yml) · "
-           "静态检查不代表手机实际命中。", "", "## 需要留意", ""]
-    for p in problems:
-        out.append("- " + clean(p))
-    for name in flags:
-        out.append(f"- **{label(name)}** {clean(name)} 由上游标记，涉及 {len(groups[name]['rules'])} 条输入。"
-                   "已有规则保留，新增不自动纳入。")
-        for line in groups[name]["rules"]:
-            out.append("  - " + chr(96) + line.split(" url ")[0].replace(chr(96), "") + chr(96))
-    for u in changed:
-        out.append(f"- 脚本 {clean(u.split('/')[-1])} 指纹 {baseline.get(u, '无')[:12]} → {scripts.get(u, '无')[:12]}，请核对源码。")
-    if not (flags or problems or changed):
-        out.append("没有分组、审核或脚本告警。")
+    mitm_list = hostnames(module)
+    mitm_groups = sum(1 for g in groups.values() if g["mode"] == "mitm")
+    domain_groups = sum(1 for g in groups.values() if g["mode"] == "domain_only")
+    state = (
+        "审核未通过，保留上次发布版"
+        if problems
+        else ("构建通过，模块内容未变化" if module == published else "构建通过，模块有更新")
+    )
+
+    out = [
+        "# Walter 去广告检查报告",
+        "",
+        f"**{state}**",
+        "",
+        f"待审核项 {len(problems)} 项 · 需核查域名 {risks} 个 · 脚本基线差异 {len(changed_scripts)} 项",
+        "",
+        f"本次上游精选 {mitm_groups} 个高频 MITM 分组 + {domain_groups} 个零 MITM 纯域名分组（另含个人基线 3 个主力应用），"
+        f"共 {sum(len(g['rules']) for g in groups.values())} 条上游输入规则。"
+        f"合并模块共含 {len(mitm_list)} 个 MITM 主机，其中 {sum('*' in h for h in mitm_list)} 个通配符。",
+        "",
+        "[最近执行记录及时间](https://github.com/lh0410/shadowrocket-config/actions/workflows/adblock.yml) · "
+        "静态检查不代表手机实际命中。",
+        "",
+        "## 需要留意",
+        "",
+    ]
+    if problems:
+        out.extend("- " + clean(p) for p in problems)
+    else:
+        out.append("没有分组、规则或脚本指纹告警。")
+
     out.extend(["", "## 与已批准规则相比", ""])
     out.extend(["- " + clean(l) for l in diff_lines(groups, lock)] or ["规则指纹、顺序及各组主机列表未变化。"])
-    out.extend(["", "## AdRules 域名重叠", "",
-                "检查具体主机与 DOMAIN-SUFFIX 的交集。通配符未展开。直连例外和重复拦截无需一律放行。",
-                "", "| 主机 | 命中后缀 | 模块动作 | 判断 |", "|---|---|---|---|"])
-    out.extend(f"| {h} | {hit} | {actions} | {status} |" for h, hit, status, actions in checks)
-    for title, rows in [("候选接口，未自动启用", pending), ("已有规则命中 HTTPS 样例", overlaps)]:
-        out.extend(["", "## " + title, "", "| 地址或表达式 | 来源 | 本地动作 |", "|---|---|---|",
-                    *(rows or ["| 无 | — | — |"])])
-    out.extend(["", "仅用具体地址测试，复杂正则留待人工核对。样例命中无法证明所有路径或响应等价。", ""])
-    counts, details = [], []
+
+    out.extend([
+        "",
+        "## AdRules 域名重叠",
+        "",
+        "检查具体主机与 AdRules DOMAIN-SET 的交集。直连例外和纯拦截重叠无需一律放行。",
+        "",
+        "| 主机 | 命中后缀 | 模块动作 | 判断 |",
+        "|---|---|---|---|",
+    ])
+    out.extend(
+        f"| {h} | {hit} | {actions} | {status} |" for h, hit, status, actions in checks
+    ) if checks else out.append("| 无 | — | — | — |")
+
+    rows = []
     for name, group in groups.items():
-        keys = {norm(l.split(" url ")[0]): l.split(" url ")[1].split()[0]
-                for l in group["rules"] if " url " in l}
-        hits = [len(keys.keys() & ref.keys()) for ref in refs.values()]
+        by_sec = {}
+        for item in group["rules"]:
+            sec = item[1:].split("] ", 1)[0]
+            by_sec[sec] = by_sec.get(sec, 0) + 1
         kept = sum(line == f"# {name}" for line in module.splitlines())
-        counts.append(f"| {label(name)} | {len(group['rules'])} | {kept} | {len(keys)} | " +
-                      " | ".join(map(str, hits)) + " |")
-        for key, action in keys.items():
-            if any(key in ref for ref in refs.values()):
-                details.append("| " + " | ".join([label(name), clean(key), action] +
-                    [", ".join(sorted(r.get(key, []))) or "—" for r in refs.values()]) + " |")
-    out.extend(["## 分组与来源对照", "",
-                "输入按墨鱼分组计算，模块列按去重后归属统计，不含个人基线。审核未通过时模块列取旧版。"
-                "后三列按归一化接口表达式统计，0 仅表示未找到相同写法。sr-adblock 可能转载其他来源，不计独立票。",
-                "", "| 分组 | 输入 | 模块 | 接口 | fmz200 | sr-adblock | blackmatrix7 |",
-                "|---|---:|---:|---:|---:|---:|---:|", *counts,
-                "", "<details><summary>同接口动作明细</summary>", "",
-                "| 分组 | 地址 | 墨鱼 | fmz200 | sr-adblock | blackmatrix7 |",
-                "|---|---|---|---|---|---|", *details, "", "</details>", "",
-                "## 来源与脚本", "",
-                "| 来源 | 文件标注时间 | 读取状态 |", "|---|---|---|"])
+        mode_label = "MITM" if group["mode"] == "mitm" else "纯域名"
+        detail = " / ".join(f"{s}:{c}" for s, c in by_sec.items())
+        rows.append(
+            f"| {clean(name)} | {mode_label} | {len(group['hosts'])} | {len(group['rules'])} | {kept} | {detail} |"
+        )
+    out.extend([
+        "",
+        "## 精选分组明细",
+        "",
+        "仅统计上游精选输入；个人基线（什么值得买、虎扑、小红书、12306 直连）始终位于模块顶部优先生效。",
+        "",
+        "| 分组 | 模式 | MITM 域名数 | 输入规则 | 模块保留 | 分区构成 |",
+        "|---|---|---:|---:|---:|---|",
+        *rows,
+        "",
+        "## 来源与脚本",
+        "",
+        "| 来源 | 文件标注时间 | 读取状态 |",
+        "|---|---|---|",
+    ])
     for name, url in SOURCES.items():
-        out.append(f"| [{label(name)}]({url}) | {source_date(data[name])} | {'缓存' if offline else '下载成功'} |")
-    out.extend(["", f"检查 {len(scripts)} 个脚本。指纹基于换行标准化后的文本，基线只用于告警，未锁定手机端下载内容。",
-                "", "<details><summary>脚本 SHA-256 前 12 位</summary>", "",
-                *[f"- [{url.rsplit('/', 1)[1]}]({url}) {sha[:12]}" for url, sha in sorted(scripts.items())],
-                "", "</details>"])
+        out.append(f"| [{name}]({url}) | {source_date(data[name])} | {'缓存' if offline else '下载成功'} |")
+    out.extend([
+        "",
+        f"共校验 {len(scripts)} 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。",
+        "",
+        "<details><summary>脚本 SHA-256 前 12 位</summary>",
+        "",
+        *[f"- [{url.rsplit('/', 1)[1]}]({url}) `{sha[:12]}`" for url, sha in sorted(scripts.items())],
+        "",
+        "</details>",
+    ])
     return "\n".join(out).strip() + "\n"
 
 
-def write(path, text):
-    tmp = path.with_suffix(".tmp")
-    tmp.write_bytes(text.encode())
-    tmp.replace(path)
+def validate_scripts(module_text, offline):
+    urls = sorted(set(re.findall(r"script-path=([^,\s]+)", module_text)))
 
-
-def build(offline=False, approve=False):
-    data = download(ROOT / ".private", offline)
-    refs, domains = check_sources(data)
-    apps = json.loads(CONFIG.read_text(encoding="utf8"))
-    groups = select(data, apps)
-    base = BASE.read_text(encoding="utf8")
-    lock = {} if not LOCK.exists() and approve else json.loads(LOCK.read_text(encoding="utf8"))
-    issues = [] if approve else review(groups, lock, refs)
-    candidate = None if issues else render(base, groups)
-    published = TARGET.read_text(encoding="utf8") if TARGET.exists() else ""
-    urls = sorted(set(re.findall(r"script-path=([^,\s]+)", candidate or published)))
-
-    def validate_js(url):
-        if not url.startswith(RAW):
-            raise ValueError("脚本地址异常")
+    def check_one(url):
+        if not url.startswith(ALLOWED_SCRIPT_PREFIXES):
+            raise ValueError(f"非白名单脚本地址: {url}")
         js = fetch(url, ROOT / ".private", offline)
         if "$done" not in js and "function" not in js:
             raise ValueError(f"脚本内容异常 {url}")
         return digest(js)
 
     with ThreadPoolExecutor(4) as pool:
-        scripts = dict(zip(urls, pool.map(validate_js, urls)))
-    result = report(groups, lock, data, refs, domains, issues, candidate, published, scripts, offline)
+        return dict(zip(urls, pool.map(check_one, urls)))
+
+
+def build(offline=False, approve=False):
+    data = download(ROOT / ".private", offline)
+    domains = check_sources(data)
+    apps = json.loads(CONFIG.read_text(encoding="utf8"))
+    groups = select(data, apps)
+    base = BASE.read_text(encoding="utf8")
+    lock = {} if not LOCK.exists() and approve else json.loads(LOCK.read_text(encoding="utf8"))
+    old_scripts = {} if not SCRIPT_LOCK.exists() and approve else json.loads(SCRIPT_LOCK.read_text(encoding="utf8"))
+
+    # 先试渲染以收集本次将启用的全部脚本 URL（并验证所有语法与基线冲突）
+    rendered = render(base, groups)
+    published = TARGET.read_text(encoding="utf8") if TARGET.exists() else ""
+    scripts = validate_scripts(rendered, offline)
+
+    issues = [] if approve else review(groups, lock, scripts, old_scripts)
+    candidate = None if issues else rendered
+    result = report(groups, lock, data, domains, issues, candidate, published, scripts, old_scripts, offline)
+
     if candidate:
-        if not all(x in candidate for x in split_base(base)["Script"]):
-            raise ValueError("自定义脚本丢失")
+        if not all(x in candidate for x in split_sections(base).get("Script", [])):
+            raise ValueError("个人基线自定义脚本丢失")
         write(TARGET, candidate)
         write(LOCK, json.dumps(manifest(groups), ensure_ascii=False, indent=2) + "\n")
+        if approve or not SCRIPT_LOCK.exists():
+            write(SCRIPT_LOCK, json.dumps(scripts, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
     write(REPORT, result)
     print(result.splitlines()[2])
     return not issues
@@ -492,7 +625,7 @@ def build(offline=False, approve=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--offline", action="store_true", help="复用上次下载")
-    parser.add_argument("--approve", action="store_true", help="人工核对上游差异后重设基线")
+    parser.add_argument("--offline", action="store_true", help="复用上次下载缓存")
+    parser.add_argument("--approve", action="store_true", help="人工核对上游规则与脚本差异后重设基线")
     args = parser.parse_args()
     raise SystemExit(0 if build(args.offline, args.approve) else 2)

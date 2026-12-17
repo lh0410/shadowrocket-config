@@ -31,6 +31,7 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM and Hu
 
   assert.deepEqual(directRules, [
     'DOMAIN,dgstatic.jd.com,DIRECT',
+    'DOMAIN,ad.12306.cn,DIRECT',
     'DOMAIN,goblin.hupu.com,DIRECT'
   ]);
   assert.equal(rejectRules.length, 14);
@@ -46,6 +47,8 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM and Hu
   assert(module.includes('URL-REGEX,^https:\\/\\/goblin\\.hupu\\.com\\/\\d+\\/[\\d.]+\\/reward-free-ad\\/popup(?:\\?|$),REJECT-200\n'));
 
   assert(module.includes('[Map Local]\n'));
+  assert(module.includes('[Body Rewrite]\n'));
+  assert(module.includes('edith\\.xiaohongshu\\.com\\/api\\/sns\\/v\\d+\\/(homefeed|localfeed)'));
   const scripts = module.split('\n').filter(line => line.includes('script-path='));
   const smzdmScripts = scripts.filter(line => line.includes('/Scripts/smzdm/'));
   const hupuScripts = scripts.filter(line => line.includes('/scripts/hupu-adblock.js'));
@@ -60,7 +63,7 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM and Hu
   assert.deepEqual(hostname.split(', '), [
     'homepage-api.smzdm.com', 'haojia-api.smzdm.com', 'app-api.smzdm.com', 'user-api.smzdm.com',
     'article-api.smzdm.com', 'qianbao.smzdm.com', 's-api.smzdm.com', 'haojia.m.smzdm.com',
-    'goblin.hupu.com'
+    'goblin.hupu.com', 'edith.xiaohongshu.com'
   ]);
 });
 
