@@ -33,7 +33,7 @@
 |---|---|---:|---:|---:|---|
 | 高德地图 | MITM | 2 | 14 | 12 | Rule:11 / URL Rewrite:2 / Map Local:1 |
 | 微信公众号 | MITM | 1 | 2 | 2 | Body Rewrite:1 / Map Local:1 |
-| 闲鱼 | MITM | 2 | 24 | 24 | Rule:2 / URL Rewrite:1 / Body Rewrite:8 / Map Local:6 / Script:7 |
+| 闲鱼 | MITM | 2 | 24 | 24 | Rule:2 / URL Rewrite:1 / Body Rewrite:9 / Map Local:6 / Script:6 |
 | 淘宝 | MITM | 3 | 43 | 40 | Rule:32 / Map Local:9 / Script:2 |
 | 盒马 | MITM | 2 | 7 | 7 | URL Rewrite:1 / Map Local:5 / Script:1 |
 | 拼多多 | MITM | 3 | 3 | 3 | URL Rewrite:1 / Body Rewrite:1 / Map Local:1 |
@@ -51,7 +51,7 @@
 | 来源 | 文件标注时间 | 读取状态 |
 |---|---|---|
 | [奶思](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Shadowrocket/module/blockAds.srmodule) | 2026-12-12 23:23:38 | 下载成功 |
-| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-18 05:42:02 | 下载成功 |
+| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-18 11:37:07 | 下载成功 |
 
 共校验 8 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。
 

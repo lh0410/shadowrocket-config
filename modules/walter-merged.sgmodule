@@ -1,6 +1,6 @@
 #!name=walter去广告（精选合并）
-#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。（更新：2026-12-17 09:54）
-#!date=2026-12-17 09:54
+#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。（更新：2026-12-18 15:32）
+#!date=2026-12-18 15:32
 # 自动生成，来源及署名见 adblock-report.md。奶思 fmz200、怎么肥事、zirawell、ishowshu、kokoryh、lh0410。
 # 奶思规则与什么值得买规则沿用 GPL-3.0，见 licenses/fmz200-wool_scripts-GPL-3.0.txt。
 
@@ -274,6 +274,8 @@ http-response-jq ^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.fun\.f
 http-response-jq ^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.circle\.myself\.banner\/1\.0 '.data.bannerList = []'
 # 闲鱼
 http-response-jq ^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.circle\.visited\/1\.0 '.data.visitedCircleList = []'
+# 闲鱼
+http-response-jq ^https:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh\/ 'if (.data | type) == "object" then del(.data.widgetReturnDO, .data.bannerReturnDO) | .data.homeTopList = [] | if (.data.sections | type) == "array" then .data.sections |= map(select(.data.cardTypeValue == "Item" and .data.bizType != "AD" and .data.bizType != "homepage" and .template.name != "fish_home_yunying_card_d3" and .template.name != "idlefish_seafood_market" and .template.name != "fish_home_chat_room")) else . end else . end'
 # 拼多多
 http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post\/waybill\/red_packet\/goods_list$ "list":\[.+\] "list":[]
 
@@ -293,8 +295,6 @@ http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post
 值得买首页推荐 = type=http-response, pattern=^https?:\/\/homepage-api\.smzdm\.com\/v3\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
 值得买发布气泡 = type=http-response, pattern=^https?:\/\/article-api\.smzdm\.com\/publish\/get_bubble, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
 值得买钱包入口 = type=http-response, pattern=^https?:\/\/qianbao\.smzdm\.com\/v\d\/app\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
-# 闲鱼
-闲鱼_655e60d3a3 = type=http-response, pattern=^https:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh\/, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true
 # 闲鱼
 闲鱼_1e044efb09 = type=http-response, pattern=^https:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\/, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true
 # 闲鱼

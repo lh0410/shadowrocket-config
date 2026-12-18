@@ -219,6 +219,22 @@ def validate_rule(section, line):
         re.compile(line.split()[0])
 
 
+# 仅替换已核对的闲鱼首页脚本。上游变更仍须触发规则审核。
+GOOFISH_HOME = r"^https:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh\/"
+GOOFISH_HOME_SCRIPT = (
+    f"商品信息流广告 = type=http-response, pattern={GOOFISH_HOME}, "
+    "script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true"
+)
+GOOFISH_HOME_JQ = (
+    'if (.data | type) == "object" then '
+    'del(.data.widgetReturnDO, .data.bannerReturnDO) | .data.homeTopList = [] | '
+    'if (.data.sections | type) == "array" then .data.sections |= map(select('
+    '.data.cardTypeValue == "Item" and .data.bizType != "AD" and .data.bizType != "homepage" and '
+    '.template.name != "fish_home_yunying_card_d3" and .template.name != "idlefish_seafood_market" and '
+    '.template.name != "fish_home_chat_room")) else . end else . end'
+)
+
+
 def select(data, apps):
     """按 apps.json 精选高频 MITM 分组与零 MITM 纯域名分组。"""
     upstream = parse_naisi_groups(data["奶思"])
@@ -240,6 +256,8 @@ def select(data, apps):
         for sec, line in raw_rules:
             if any(word in line for word in SKIP.get(name, ())):
                 continue
+            if name == "闲鱼" and sec == "Script" and line == GOOFISH_HOME_SCRIPT:
+                sec, line = "Body Rewrite", f"http-response-jq {GOOFISH_HOME} '{GOOFISH_HOME_JQ}'"
             validate_rule(sec, line)
             rules.append(f"[{sec}] {line}")
         if not rules:

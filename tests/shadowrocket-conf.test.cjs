@@ -26,7 +26,14 @@ test('Shadowrocket.conf uses minimal whitelist routing with Apple direct and no 
   const general = getSection(conf, 'General');
   assert(general, 'should define [General]');
   assert(general.includes('bypass-system = true'));
-  assert(general.includes('doh-server = https://dns.alidns.com/dns-query,https://doh.pub/dns-query'));
+  const settings = getActiveLines(general);
+  assert.deepEqual(settings.filter(line => /^(dns|doh)-server *=/.test(line)), [
+    'dns-server = https://dns.alidns.com/dns-query,https://doh.pub/dns-query'
+  ]);
+  const routes = settings.find(line => line.startsWith('tun-excluded-routes = ')).split(' = ')[1].split(', ');
+  assert(!routes.includes('127.0.0.0/8'));
+  assert(!routes.includes('198.18.0.0/15'));
+  assert(routes.includes('10.0.0.0/8'));
   assert(general.includes('ipv6 = false'));
 
   const ruleLines = getActiveLines(getSection(conf, 'Rule'));
@@ -42,7 +49,7 @@ test('Shadowrocket.conf uses minimal whitelist routing with Apple direct and no 
     'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
     'IP-CIDR,172.16.0.0/12,DIRECT,no-resolve',
     'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
-    'GEOIP,CN,DIRECT',
+    'GEOIP,CN,DIRECT,no-resolve',
     'FINAL,PROXY'
   ]);
 });

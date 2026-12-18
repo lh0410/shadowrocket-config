@@ -1,5 +1,7 @@
 import json
 import re
+import shutil
+import subprocess
 import unittest
 from unittest.mock import patch
 from scripts import build_adblock as b
@@ -34,6 +36,36 @@ class Rules(unittest.TestCase):
         self.assertNotIn("101.124.19.122", self.module)
         self.assertIn("DOMAIN-SUFFIX,jzt.jd.com,REJECT", self.module)
         self.assertNotIn("type=cron", self.module)
+
+    def test_goofish_home_uses_only_jq(self):
+        lines = [line for line in self.module.splitlines() if b.GOOFISH_HOME in line]
+        self.assertEqual(lines, [f"http-response-jq {b.GOOFISH_HOME} '{b.GOOFISH_HOME_JQ}'"])
+        for host in ("acs", "g-acs"):
+            self.assertRegex(f"https://{host}.m.goofish.com/gw/mtop.taobao.idlehome.home.nextfresh/8.0", b.GOOFISH_HOME)
+
+    def test_goofish_home_filter(self):
+        if shutil.which("jq"):
+            def apply(value):
+                return json.loads(subprocess.check_output(
+                    ["jq", "-c", b.GOOFISH_HOME_JQ], input=json.dumps(value).encode()))
+        else:
+            try:
+                import jq
+            except ImportError:
+                self.skipTest("需要 jq 或 Python jq")
+            program = jq.compile(b.GOOFISH_HOME_JQ)
+            apply = lambda value: program.input_value(value).first()
+
+        item = {"data": {"cardTypeValue": "Item"}}
+        cards = [item, {"data": {"cardTypeValue": "Banner"}}]
+        cards += [{"data": {**item["data"], "bizType": t}} for t in ("AD", "homepage")]
+        cards += [{**item, "template": {"name": t}} for t in (
+            "fish_home_yunying_card_d3", "idlefish_seafood_market", "fish_home_chat_room")]
+        response = {"data": {"sections": cards, "widgetReturnDO": {}, "bannerReturnDO": {},
+                             "homeTopList": [1], "page": 2}}
+        self.assertEqual(apply(response), {"data": {"sections": [item], "homeTopList": [], "page": 2}})
+        self.assertEqual(apply({"error": 1}), {"error": 1})
+        self.assertEqual(apply({"data": {}}), {"data": {"homeTopList": []}})
 
     def test_selection_scope_and_no_wildcards(self):
         sample = (

@@ -6,7 +6,9 @@
 
 [主配置原始链接](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/Shadowrocket.conf) · [walter去广告模块](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/modules/adblock.sgmodule)
 
-白名单分流模式（国内直连、App Store / iCloud 单独直连、国外全走当前选中节点），配置 `*testflight.apple.com = server:8.8.4.4`，不设冗余策略组，适合少量节点直接手动切换。内置 `AdRules` 域名集（`DOMAIN-SET`）轻量去广告并开启 HTTPS 解密；`walter去广告` 保持作为个人基线独立存在（若同时使用其他去广告模块，需置于首位确保虎扑放行、京东 CDN 直连、小红书过滤视频及 12306 直连例外优先生效）。
+Apple 和国内列表内的域名直连。`GEOIP,CN,DIRECT,no-resolve` 只判断已有 IP，不为匹配该规则主动解析域名。未匹配的域名走当前选中节点，可能包括部分国内站点。默认 DNS 使用阿里和腾讯 DoH，TestFlight 保留单独的普通 DNS 设置 `*testflight.apple.com = server:8.8.4.4`。
+
+内置 `AdRules` 域名集（`DOMAIN-SET`）轻量去广告并开启 HTTPS 解密；`walter去广告` 保持作为个人基线独立存在（若同时使用其他去广告模块，需置于首位确保虎扑放行、京东 CDN 直连、小红书过滤视频及 12306 直连例外优先生效）。
 
 ## walter个人配置
 
