@@ -1,8 +1,8 @@
 # Walter 去广告检查报告
 
-**构建通过，模块内容未变化**
+**审核未通过，保留上次发布版**
 
-待审核项 0 项 · 需核查域名 0 个 · 脚本基线差异 0 项
+待审核项 1 项 · 需核查域名 0 个 · 脚本基线差异 1 项
 
 本次上游精选 11 个高频 MITM 分组 + 3 个零 MITM 纯域名分组（另含个人基线 3 个主力应用），共 148 条上游输入规则。合并模块共含 37 个 MITM 主机，其中 0 个通配符。
 
@@ -10,7 +10,7 @@
 
 ## 需要留意
 
-没有分组、规则或脚本指纹告警。
+- 脚本指纹变化 freshippo.js: 97dad0a10068 → 55a130b6c1ec，请核对源码
 
 ## 与已批准规则相比
 
@@ -51,7 +51,7 @@
 | 来源 | 文件标注时间 | 读取状态 |
 |---|---|---|
 | [奶思](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Shadowrocket/module/blockAds.srmodule) | 2026-12-12 23:23:38 | 下载成功 |
-| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-21 04:59:00 | 下载成功 |
+| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-22 07:57:52 | 下载成功 |
 
 共校验 8 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。
 
@@ -64,6 +64,6 @@
 - [goofish.js](https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js) `d76d0a65d975`
 - [12306.js](https://raw.githubusercontent.com/kokoryh/Script/master/js/12306.js) `676fe9278429`
 - [hupu-adblock.js?v=20261210-0938](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261210-0938) `6ae8bba092d2`
-- [freshippo.js](https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/freshippo.js) `97dad0a10068`
+- [freshippo.js](https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/freshippo.js) `55a130b6c1ec`
 
 </details>
