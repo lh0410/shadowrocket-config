@@ -75,8 +75,26 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM and Hu
   assert.deepEqual(hostname.split(', '), [
     'homepage-api.smzdm.com', 'haojia-api.smzdm.com', 'app-api.smzdm.com', 'user-api.smzdm.com',
     'article-api.smzdm.com', 'qianbao.smzdm.com', 's-api.smzdm.com', 'haojia.m.smzdm.com',
-    'goblin.hupu.com', 'edith.xiaohongshu.com'
+    'goblin.hupu.com', 'edith.xiaohongshu.com', 'zoom.earth'
   ]);
+});
+
+test('Zoom Earth mobile layout skips ad initialization and frees the footer space', () => {
+  const html = '<body class="mobile-footer">\n\t<main class="layer-satellite ui-blur"><section id="map">';
+  for (const file of ['adblock.sgmodule', 'walter-merged.sgmodule']) {
+    const source = fs.readFileSync(path.join(__dirname, '../modules', file), 'utf8');
+    const rule = source.split(/\r?\n/).find(line => line.startsWith('http-response ') && line.includes('zoom\\.earth'));
+    const [, url, pattern, replacement] = rule.split(' ');
+    assert.match('https://zoom.earth/?lang=zh', new RegExp(url));
+    assert.doesNotMatch('https://zoom.earth/assets/js/app.js', new RegExp(url));
+    assert.doesNotMatch('https://tiles.zoom.earth/', new RegExp(url));
+    const rewrite = body => body.replace(new RegExp(pattern, 'g'), replacement);
+    const expected = '<body>\n\t<main class="ui-ad-none layer-satellite ui-blur"><section id="map">';
+    assert.equal(rewrite(html), expected);
+    assert.equal(rewrite(expected), expected);
+    const desktop = html.replace('mobile-footer', 'desktop');
+    assert.equal(rewrite(desktop), desktop);
+  }
 });
 
 test('hupu-adblock returns native no-ad JSON for interfaceAd/getOther requests', () => {

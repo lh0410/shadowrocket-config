@@ -1,6 +1,6 @@
 #!name=walter去广告（精选合并）
-#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。（更新：2026-12-18 15:32）
-#!date=2026-12-18 15:32
+#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。（更新：2026-12-23 13:07）
+#!date=2026-12-23 13:07
 # 自动生成，来源及署名见 adblock-report.md。奶思 fmz200、怎么肥事、zirawell、ishowshu、kokoryh、lh0410。
 # 奶思规则与什么值得买规则沿用 GPL-3.0，见 licenses/fmz200-wool_scripts-GPL-3.0.txt。
 
@@ -255,6 +255,7 @@ DOMAIN,httpdns.music.163.com,REJECT
 ^https?:\/\/res\.mall\.10010\.cn\/mall\/common\/js\/fa\.js?referer= data-type=tiny-gif
 
 [Body Rewrite]
+http-response ^https:\/\/zoom\.earth\/[^.?#\s]*(?:\?.*)?$ (<body)(\s)class="mobile-footer"(>\s*<main\sclass=") $1$3ui-ad-none$2
 http-response-jq ^https?:\/\/edith\.xiaohongshu\.com\/api\/sns\/v\d+\/(homefeed|localfeed) '.data |= map(select(.type == "normal"))'
 # 微信公众号
 http-response ^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad advertisement fmz200
@@ -337,4 +338,4 @@ http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post
 12306_0dca21eb10 = type=http-request, pattern=^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList, script-path=https://raw.githubusercontent.com/kokoryh/Script/master/js/12306.js, requires-body=true, timeout=60
 
 [MITM]
-hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, edith.xiaohongshu.com, m5.amap.com, amap-aos-info-nogw.amap.com, mp.weixin.qq.com, acs.m.goofish.com, g-acs.m.goofish.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs-m.freshippo.com, api.pinduoduo.com, api.yangkeduo.com, mobile.yangkeduo.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, wmapi.meituan.com, home.mi.com, res.xiaojukeji.com, common.diditaxi.com.cn, hd.xiaojukeji.com, freight.xiaojukeji.com, daijia.kuaidadi.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, m.client.10010.com, res.mall.10010.cn, ad.12306.cn
+hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, edith.xiaohongshu.com, zoom.earth, m5.amap.com, amap-aos-info-nogw.amap.com, mp.weixin.qq.com, acs.m.goofish.com, g-acs.m.goofish.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs-m.freshippo.com, api.pinduoduo.com, api.yangkeduo.com, mobile.yangkeduo.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, wmapi.meituan.com, home.mi.com, res.xiaojukeji.com, common.diditaxi.com.cn, hd.xiaojukeji.com, freight.xiaojukeji.com, daijia.kuaidadi.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, m.client.10010.com, res.mall.10010.cn, ad.12306.cn

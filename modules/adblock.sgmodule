@@ -1,6 +1,6 @@
 #!name=walter去广告
-#!desc=过滤什么值得买开屏和信息流广告，优化虎扑去广告并消除开屏白屏，屏蔽小红书首页和本地流视频，拦截穿山甲和欢效广告 SDK。（更新：2026-12-17 09:30）
-#!date=2026-12-17 09:30
+#!desc=过滤什么值得买开屏和信息流广告，优化虎扑去广告并消除开屏白屏，屏蔽小红书首页和本地流视频，移除 Zoom Earth 手机网页底部广告，拦截穿山甲和欢效广告 SDK。（更新：2026-12-23 13:07）
+#!date=2026-12-23 13:07
 
 # 响应脚本和本地映射需要开启 HTTPS 解密。
 # 什么值得买去广告规则改编自奶思（fmz200），感谢怎么肥事提供的脚本。
@@ -42,6 +42,9 @@ DOMAIN-SUFFIX,res-ga.smzdm.com,REJECT
 ^https?:\/\/haojia\.m\.smzdm\.com\/detail_modul\/other_modul\? data-type=text data="{}" header="Content-Type:application/json"
 
 [Body Rewrite]
+# Zoom Earth 手机网页：移除底栏占位，并在地图初始化前启用站点的无广告布局
+http-response ^https:\/\/zoom\.earth\/[^.?#\s]*(?:\?.*)?$ (<body)(\s)class="mobile-footer"(>\s*<main\sclass=") $1$3ui-ad-none$2
+
 # 小红书：屏蔽首页及本地流视频，仅保留图文笔记
 http-response-jq ^https?:\/\/edith\.xiaohongshu\.com\/api\/sns\/v\d+\/(homefeed|localfeed) '.data |= map(select(.type == "normal"))'
 
@@ -63,4 +66,4 @@ http-response-jq ^https?:\/\/edith\.xiaohongshu\.com\/api\/sns\/v\d+\/(homefeed|
 值得买钱包入口 = type=http-response, pattern=^https?:\/\/qianbao\.smzdm\.com\/v\d\/app\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
 
 [MITM]
-hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, edith.xiaohongshu.com
+hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, edith.xiaohongshu.com, zoom.earth
