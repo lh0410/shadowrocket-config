@@ -4,7 +4,7 @@
 
 待审核项 1 项 · 需核查域名 0 个 · 脚本基线差异 1 项
 
-本次上游精选 11 个高频 MITM 分组 + 3 个零 MITM 纯域名分组（另含个人基线 3 个主力应用），共 148 条上游输入规则。合并模块共含 37 个 MITM 主机，其中 0 个通配符。
+本次上游精选 11 个高频 MITM 分组 + 3 个零 MITM 纯域名分组（另含个人基线 3 个主力应用），共 148 条上游输入规则。合并模块共含 38 个 MITM 主机，其中 0 个通配符。
 
 [最近执行记录及时间](https://github.com/lh0410/shadowrocket-config/actions/workflows/adblock.yml) · 静态检查不代表手机实际命中。
 
@@ -51,7 +51,7 @@
 | 来源 | 文件标注时间 | 读取状态 |
 |---|---|---|
 | [奶思](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Shadowrocket/module/blockAds.srmodule) | 2026-12-12 23:23:38 | 下载成功 |
-| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-23 06:41:06 | 下载成功 |
+| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-23 12:25:50 | 下载成功 |
 
 共校验 8 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。
 
