@@ -1,6 +1,6 @@
 #!name=walter去广告
-#!desc=过滤什么值得买开屏和信息流广告，优化虎扑去广告并消除开屏白屏，屏蔽小红书首页和本地流视频，移除 Zoom Earth 手机网页底部广告，拦截穿山甲和欢效广告 SDK。（更新：2026-12-23 13:07）
-#!date=2026-12-23 13:07
+#!desc=过滤什么值得买开屏和信息流广告，优化虎扑开屏并过滤社区、赛事和新闻广告，屏蔽小红书首页和本地流视频，移除 Zoom Earth 手机网页底部广告，拦截穿山甲和欢效广告 SDK。（更新：2026-12-29 17:21）
+#!date=2026-12-29 17:21
 
 # 响应脚本和本地映射需要开启 HTTPS 解密。
 # 什么值得买去广告规则改编自奶思（fmz200），感谢怎么肥事提供的脚本。
@@ -16,8 +16,7 @@ DOMAIN,dgstatic.jd.com,DIRECT
 DOMAIN,ad.12306.cn,DIRECT
 
 # 虎扑：放行 goblin.hupu.com 覆盖主配置 AdRules 整域拦截，广告交由下方脚本秒回无广告结构
-URL-REGEX,^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/interfaceAd\/getOther\/v\d+(?:\?|$),DIRECT
-URL-REGEX,^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/reward-free-ad\/popup(?:\?|$),REJECT-200
+URL-REGEX,^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*interfaceAd\/getOther\/v\d+(?:\.\d+)*(?:\?|$),DIRECT
 DOMAIN,goblin.hupu.com,DIRECT
 
 # 什么值得买 · 好价推荐
@@ -49,8 +48,10 @@ http-response ^https:\/\/zoom\.earth\/[^.?#\s]*(?:\?.*)?$ (<body)(\s)class="mobi
 http-response-jq ^https?:\/\/edith\.xiaohongshu\.com\/api\/sns\/v\d+\/(homefeed|localfeed) '.data |= map(select(.type == "normal"))'
 
 [Script]
-虎扑广告清空 = type=http-request, pattern=^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/interfaceAd\/getOther\/v\d+(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261210-0938, requires-body=false, timeout=5
-虎扑开屏配置优化 = type=http-response, pattern=^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/config\/app(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261210-0938, requires-body=true, max-size=524288, timeout=10
+虎扑广告清空 = type=http-request, pattern=^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*interfaceAd\/getOther\/v\d+(?:\.\d+)*(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=false, timeout=5
+虎扑开屏与广告配置 = type=http-response, pattern=^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*(?:config\/app|reward-free-ad\/popup|interfaceAd\/getOther\/batch)(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
+虎扑社区去广告 = type=http-response, pattern=^https:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^/?#]+\/)*(?:recommend\/v\d+(?:\.\d+)*\/getRecommendList|lego\/data)(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
+虎扑赛事与新闻去广告 = type=http-response, pattern=^https:\/\/games\.mobileapi\.hupu\.com\/(?:[^/?#]+\/)*(?:device\/v\d+(?:\.\d+)*\/nav\/content|news\/(?:recommendNewsCommonList|newsCommonList))(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
 值得买好价详情 = type=http-response, pattern=^https?:\/\/haojia\.m\.smzdm\.com\/detail_modul\/user_related_modul\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
 值得买好价榜单 = type=http-response, pattern=^https?:\/\/haojia-api\.smzdm\.com\/ranking_list\/articles\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
 值得买搜索热榜 = type=http-response, pattern=^https?:\/\/s-api\.smzdm\.com\/sou\/filter\/tags\/hot_tags\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
@@ -66,4 +67,4 @@ http-response-jq ^https?:\/\/edith\.xiaohongshu\.com\/api\/sns\/v\d+\/(homefeed|
 值得买钱包入口 = type=http-response, pattern=^https?:\/\/qianbao\.smzdm\.com\/v\d\/app\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
 
 [MITM]
-hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, edith.xiaohongshu.com, zoom.earth
+hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, bbs.mobileapi.hupu.com, games.mobileapi.hupu.com, edith.xiaohongshu.com, zoom.earth

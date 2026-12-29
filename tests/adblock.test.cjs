@@ -55,9 +55,7 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM and Hu
   ]);
   assert(!rejectRules.some(rule => rule.includes('dgstatic.jd.com')));
 
-  assert(module.includes('URL-REGEX,^https:\\/\\/goblin\\.hupu\\.com\\/\\d+\\/[\\d.]+\\/interfaceAd\\/getOther\\/v\\d+(?:\\?|$),DIRECT\n'));
-  assert(module.includes('URL-REGEX,^https:\\/\\/goblin\\.hupu\\.com\\/\\d+\\/[\\d.]+\\/reward-free-ad\\/popup(?:\\?|$),REJECT-200\n'));
-
+  assert(!module.split('\n').some(line => line.includes('goblin') && line.includes('REJECT-200')));
   assert(module.includes('[Map Local]\n'));
   assert(module.includes('[Body Rewrite]\n'));
   assert(module.includes('edith\\.xiaohongshu\\.com\\/api\\/sns\\/v\\d+\\/(homefeed|localfeed)'));
@@ -65,7 +63,9 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM and Hu
   const smzdmScripts = scripts.filter(line => line.includes('/Scripts/smzdm/'));
   const hupuScripts = scripts.filter(line => line.includes('/scripts/hupu-adblock.js'));
   assert.equal(smzdmScripts.length, 13);
-  assert.equal(hupuScripts.length, 2);
+  assert.equal(hupuScripts.length, 4);
+  const requestPattern = hupuScripts.find(line => line.includes('type=http-request')).split('pattern=')[1].split(',')[0];
+  assert(module.includes('URL-REGEX,' + requestPattern + ',DIRECT\n'));
   assert(smzdmScripts.every(line => line.includes('type=http-response,')));
   assert(hupuScripts.some(line => line.includes('type=http-request,')));
   assert(hupuScripts.some(line => line.includes('type=http-response,')));
@@ -75,7 +75,7 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM and Hu
   assert.deepEqual(hostname.split(', '), [
     'homepage-api.smzdm.com', 'haojia-api.smzdm.com', 'app-api.smzdm.com', 'user-api.smzdm.com',
     'article-api.smzdm.com', 'qianbao.smzdm.com', 's-api.smzdm.com', 'haojia.m.smzdm.com',
-    'goblin.hupu.com', 'edith.xiaohongshu.com', 'zoom.earth'
+    'goblin.hupu.com', 'bbs.mobileapi.hupu.com', 'games.mobileapi.hupu.com', 'edith.xiaohongshu.com', 'zoom.earth'
   ]);
 });
 
@@ -143,4 +143,61 @@ test('hupu-adblock zeroes splash boot timeouts in config/app responses without b
     response: { status: 200, body: 'not-json' }
   });
   assert.deepEqual(invalid, {});
+});
+
+const hupuRules = fs.readFileSync(path.join(__dirname, '../modules/adblock.sgmodule'), 'utf8')
+  .split('\n').filter(line => line.includes('/scripts/hupu-adblock.js'))
+  .map(line => ({ type: line.match(/type=http-(\w+)/)[1], pattern: new RegExp(line.match(/pattern=([^,]+)/)[1]) }));
+
+function checkResponse(endpoint, before, after) {
+  const url = 'https://' + endpoint + '?test=1';
+  assert.deepEqual(hupuRules.filter(rule => rule.pattern.test(url)).map(rule => rule.type), ['response']);
+  const run = obj => runHupuScript({ url, response: { body: JSON.stringify(obj) } });
+  assert.deepEqual(JSON.parse(run(before).body), after);
+  assert.deepEqual(run(after), {});
+}
+
+test('Hupu matches versioned requests and preserves unrelated searches and rankings', () => {
+  const url = 'https://goblin.hupu.com/interfaceAd/getOther/v4.2';
+  assert.deepEqual(hupuRules.filter(rule => rule.pattern.test(url)).map(rule => rule.type), ['request']);
+  assert.equal(JSON.parse(runHupuScript({ url }).response.body).ad_code, -41);
+  for (const endpoint of [
+    'games.mobileapi.hupu.com/search/v1/hintkeylist', 'games.mobileapi.hupu.com/search/v1/hotkeylist',
+    'bbs.mobileapi.hupu.com/tag/v1/heatTag?scene=SEARCH', 'bbs.mobileapi.hupu.com/rating/list?scene=SEARCH',
+    'goblin.hupu.com/config/application', 'goblin.hupu.com/interfaceAd/getOther/v3/details',
+    'partner.uc.cn/mediations', 'bbs.mobileapi.hupu.com/other?url=/lego/data'
+  ]) {
+    assert(!hupuRules.some(rule => rule.pattern.test('https://' + endpoint)), endpoint);
+  }
+});
+
+test('Hupu filters known batch, popup and boot fields only', () => {
+  checkResponse('goblin.hupu.com/3/8.2/interfaceAd/getOther/batch',
+    { ads: [1], ad_code: 1, token: 'ok' }, { ads: [], ad_code: -41, token: 'ok' });
+  checkResponse('goblin.hupu.com/reward-free-ad/popup',
+    { data: { showPopup: true, score: 2 } }, { data: { showPopup: false, score: 2 } });
+  checkResponse('goblin.hupu.com/config/app',
+    { data: { searchtext_pids: [2], page_pid: [null, { feed: 2, banner: 1, boot: { tt_slotId_list: [2], ylh_slotId_list: [1], keep: 1 } }] } },
+    { data: { searchtext_pids: [], page_pid: [null, { boot: { tt_slotId_list: [], ylh_slotId_list: [], keep: 1 } }] } });
+  for (const body of ['null', '[]', '{"ads":{}}', '{"data":{"ads":[1]}}']) {
+    assert.deepEqual(runHupuScript({ url: 'https://goblin.hupu.com/interfaceAd/getOther/batch', response: { body } }), {});
+  }
+});
+
+test('Hupu preserves normal posts, matches and news', () => {
+  checkResponse('bbs.mobileapi.hupu.com/3/8.2/recommend/v1.2/getRecommendList',
+    { result: { ad_poster: {}, ad_inside_pop: 1, ad_flow: [2], posts: [1] } },
+    { result: { ad_flow: [], posts: [1] } });
+  checkResponse('bbs.mobileapi.hupu.com/lego/data',
+    { data: { cards: [{ code: 'advertisement' }, { code: 'post' }] } }, { data: { cards: [{ code: 'post' }] } });
+  const match = { jumpLink: 'huputiyu://match/1' };
+  checkResponse('games.mobileapi.hupu.com/device/v2/nav/content',
+    { result: { components: [{ code: 'adBanner' }, { data: { eventInfo: [match, { jumpLink: 'huputiyu://ad/1' }] } }] } },
+    { result: { components: [{ data: { eventInfo: [match] } }] } });
+  for (const list of ['newsCommonList', 'recommendNewsCommonList']) {
+    const article = { data: { linkUrl: 'huputiyu://news/1' } };
+    checkResponse('games.mobileapi.hupu.com/news/' + list,
+      { result: { newsCommonItems: [article, { data: { linkUrl: 'huputiyu://ad/2' } }] } },
+      { result: { newsCommonItems: [article] } });
+  }
 });

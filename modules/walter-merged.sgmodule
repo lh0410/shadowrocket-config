@@ -1,14 +1,13 @@
 #!name=walter去广告（精选合并）
-#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。（更新：2026-12-23 13:07）
-#!date=2026-12-23 13:07
+#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。（更新：2026-12-29 17:22）
+#!date=2026-12-29 17:22
 # 自动生成，来源及署名见 adblock-report.md。奶思 fmz200、怎么肥事、zirawell、ishowshu、kokoryh、lh0410。
 # 奶思规则与什么值得买规则沿用 GPL-3.0，见 licenses/fmz200-wool_scripts-GPL-3.0.txt。
 
 [Rule]
 DOMAIN,dgstatic.jd.com,DIRECT
 DOMAIN,ad.12306.cn,DIRECT
-URL-REGEX,^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/interfaceAd\/getOther\/v\d+(?:\?|$),DIRECT
-URL-REGEX,^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/reward-free-ad\/popup(?:\?|$),REJECT-200
+URL-REGEX,^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*interfaceAd\/getOther\/v\d+(?:\.\d+)*(?:\?|$),DIRECT
 DOMAIN,goblin.hupu.com,DIRECT
 DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
 DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT
@@ -281,8 +280,10 @@ http-response-jq ^https:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehom
 http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post\/waybill\/red_packet\/goods_list$ "list":\[.+\] "list":[]
 
 [Script]
-虎扑广告清空 = type=http-request, pattern=^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/interfaceAd\/getOther\/v\d+(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261210-0938, requires-body=false, timeout=5
-虎扑开屏配置优化 = type=http-response, pattern=^https:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/config\/app(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261210-0938, requires-body=true, max-size=524288, timeout=10
+虎扑广告清空 = type=http-request, pattern=^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*interfaceAd\/getOther\/v\d+(?:\.\d+)*(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=false, timeout=5
+虎扑开屏与广告配置 = type=http-response, pattern=^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*(?:config\/app|reward-free-ad\/popup|interfaceAd\/getOther\/batch)(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
+虎扑社区去广告 = type=http-response, pattern=^https:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^/?#]+\/)*(?:recommend\/v\d+(?:\.\d+)*\/getRecommendList|lego\/data)(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
+虎扑赛事与新闻去广告 = type=http-response, pattern=^https:\/\/games\.mobileapi\.hupu\.com\/(?:[^/?#]+\/)*(?:device\/v\d+(?:\.\d+)*\/nav\/content|news\/(?:recommendNewsCommonList|newsCommonList))(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
 值得买好价详情 = type=http-response, pattern=^https?:\/\/haojia\.m\.smzdm\.com\/detail_modul\/user_related_modul\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
 值得买好价榜单 = type=http-response, pattern=^https?:\/\/haojia-api\.smzdm\.com\/ranking_list\/articles\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
 值得买搜索热榜 = type=http-response, pattern=^https?:\/\/s-api\.smzdm\.com\/sou\/filter\/tags\/hot_tags\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
@@ -338,4 +339,4 @@ http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post
 12306_0dca21eb10 = type=http-request, pattern=^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList, script-path=https://raw.githubusercontent.com/kokoryh/Script/master/js/12306.js, requires-body=true, timeout=60
 
 [MITM]
-hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, edith.xiaohongshu.com, zoom.earth, m5.amap.com, amap-aos-info-nogw.amap.com, mp.weixin.qq.com, acs.m.goofish.com, g-acs.m.goofish.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs-m.freshippo.com, api.pinduoduo.com, api.yangkeduo.com, mobile.yangkeduo.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, wmapi.meituan.com, home.mi.com, res.xiaojukeji.com, common.diditaxi.com.cn, hd.xiaojukeji.com, freight.xiaojukeji.com, daijia.kuaidadi.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, m.client.10010.com, res.mall.10010.cn, ad.12306.cn
+hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, bbs.mobileapi.hupu.com, games.mobileapi.hupu.com, edith.xiaohongshu.com, zoom.earth, m5.amap.com, amap-aos-info-nogw.amap.com, mp.weixin.qq.com, acs.m.goofish.com, g-acs.m.goofish.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs-m.freshippo.com, api.pinduoduo.com, api.yangkeduo.com, mobile.yangkeduo.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, wmapi.meituan.com, home.mi.com, res.xiaojukeji.com, common.diditaxi.com.cn, hd.xiaojukeji.com, freight.xiaojukeji.com, daijia.kuaidadi.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, m.client.10010.com, res.mall.10010.cn, ad.12306.cn
