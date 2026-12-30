@@ -56,11 +56,54 @@ class Rules(unittest.TestCase):
                     for path in endpoints:
                         url = f"https://{host}.smzdm.com{port}/{path}?v=1"
                         actions = [a for p, a in patterns if p.search(url)]
-                        expected = "重写" if path.endswith("other_modul") else "脚本"
+                        if path in ("v3/home", "home/list", "ranking_list/articles", "sou/list_v10"):
+                            expected = "响应改写"
+                        else:
+                            expected = "重写" if path.endswith("other_modul") else "脚本"
                         self.assertEqual(actions, [expected], url)
             for url in ("https://user-api.smzdm.com/vip/pay", "https://app-api.smzdm.com:8443/util/loading",
                         "https://app-api.smzdm.com.example.org/util/loading"):
                 self.assertFalse(any(p.search(url) for p, _ in patterns))
+
+    def test_smzdm_feeds(self):
+        rules = b.split_sections(self.module)["Body Rewrite"]
+
+        def check(path, data, expected):
+            matches = [line for line in rules if re.search(line.split()[1], "https://" + path)]
+            self.assertEqual(len(matches), 1, path)
+            run = self.jq_filter(matches[0].split("'", 2)[1])
+            self.assertEqual(run({"data": data, "code": 0}), {"data": expected, "code": 0})
+            self.assertEqual(run({"code": 500}), {"code": 500})
+            self.assertEqual(run({"data": None}), {"data": None})
+            self.assertEqual(run({"data": expected}), {"data": expected})
+
+        normal = {"id": "123", "title": "无广告版", "article_tag": "优惠", "extra": None,
+                  "links": ["https://dgstatic.jd.com/p"], "flags": [0, False, None]}
+        ads = [{"model_type": "ads"}, {"article_tag": "广告"}, {"ad_banner_id": "56"},
+               {"zz_content": {"model_type": "ads"}}, {"cell_type": 23008},
+               {"cell_type": "23005"}, {"cell_type": "23024"}, {"tag": "广告"},
+               {"ad_campaign_id": "198"}, {"ad_campaign_name": "汽车"}, {"cell_type": "23003"}]
+        keep = [normal, {"ad_banner_id": ""}, {"model_type": "article"}, None]
+        for path in ("haojia-api.smzdm.com/home/list", "haojia-api.smzdm.com/ranking_list/articles",
+                     "s-api.smzdm.com/sou/list_v10", "s-api.smzdm.com:443/sou/list_v10/?q=test",
+                     "homepage-api.smzdm.com/v3/home"):
+            check(path, {"rows": ads + keep, "page": 2}, {"rows": keep, "page": 2})
+        tools = {"cell_type": "21028", "name": "比价找券"}
+        goods = {"cell_type": 39001, "title": "牛肉片", "ad_campaign_id": "0"}
+        check("haojia-api.smzdm.com/home/list?v=1",
+              {"banner_v2": [tools, {"cell_type": 23003, "title": "汽车"}],
+               "rows": ads + [goods], "filter": ["绝对值"]},
+              {"banner_v2": [tools], "rows": [goods], "filter": ["绝对值"]})
+        check("s-api.smzdm.com/sou/list_v10", {"top_aladdin": [normal, {"ad": {"id": 1}}]},
+              {"top_aladdin": [normal]})
+        component = {"zz_type": "list", "zz_content": ads + keep, "pos": 3}
+        check("homepage-api.smzdm.com/v3/home?page=1", {
+            "component": [{"zz_type": "top_banner"}, component], "extra": None,
+            "functions": [{"type": "message"}, {"type": "ad"}],
+        }, {"component": [{**component, "pos": 1, "zz_content": keep}], "extra": None,
+            "functions": [{"type": "message", "pos": 1}]})
+        check("homepage-api.smzdm.com/v3/home", {"component": None, "rows": ads + keep},
+              {"component": None, "rows": keep})
 
     def test_jd_upstream(self):
         sections = b.split_sections(self.module)

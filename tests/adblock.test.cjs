@@ -62,7 +62,7 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM and Hu
   const scripts = module.split('\n').filter(line => line.includes('script-path='));
   const smzdmScripts = scripts.filter(line => line.includes('/Scripts/smzdm/'));
   const hupuScripts = scripts.filter(line => line.includes('/scripts/hupu-adblock.js'));
-  assert.equal(smzdmScripts.length, 13);
+  assert.equal(smzdmScripts.length, 9);
   assert.equal(hupuScripts.length, 4);
   const requestPattern = hupuScripts.find(line => line.includes('type=http-request')).split('pattern=')[1].split(',')[0];
   assert(module.includes('URL-REGEX,' + requestPattern + ',DIRECT\n'));
