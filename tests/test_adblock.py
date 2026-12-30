@@ -38,6 +38,30 @@ class Rules(unittest.TestCase):
         self.assertIn("DOMAIN-SUFFIX,jzt.jd.com,REJECT", self.module)
         self.assertNotIn("type=cron", self.module)
 
+    def test_smzdm_urls(self):
+        paths = {
+            "app-api": ["util/loading", "util/update"],
+            "homepage-api": ["v3/home"],
+            "haojia-api": ["home/list", "ranking_list/articles"],
+            "s-api": ["sou/list_v10", "sou/filter/tags/hot_tags"],
+            "haojia.m": ["detail_modul/other_modul", "detail_modul/user_related_modul"],
+            "user-api": ["vip", "vip/creator_user_center", "vip/bottom_card_list"],
+            "article-api": ["publish/get_bubble"],
+            "qianbao": ["v1/app/home"],
+        }
+        for module in (self.base, self.module):
+            patterns = list(b.module_patterns(module))
+            for host, endpoints in paths.items():
+                for port in ("", ":443"):
+                    for path in endpoints:
+                        url = f"https://{host}.smzdm.com{port}/{path}?v=1"
+                        actions = [a for p, a in patterns if p.search(url)]
+                        expected = "重写" if path.endswith("other_modul") else "脚本"
+                        self.assertEqual(actions, [expected], url)
+            for url in ("https://user-api.smzdm.com/vip/pay", "https://app-api.smzdm.com:8443/util/loading",
+                        "https://app-api.smzdm.com.example.org/util/loading"):
+                self.assertFalse(any(p.search(url) for p, _ in patterns))
+
     def test_jd_upstream(self):
         sections = b.split_sections(self.module)
         api = "https://api.m.jd.com/client.action"

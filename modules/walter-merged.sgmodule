@@ -1,6 +1,6 @@
 #!name=walter去广告（精选合并）
-#!desc=个人规则优先，精选奶思与 ukix 京东规则。启用前停用旧版及其他去广告模块。（更新：2026-12-30 13:26）
-#!date=2026-12-30 13:26
+#!desc=个人规则优先，精选奶思与 ukix 京东规则。启用前停用旧版及其他去广告模块。（更新：2026-12-30 16:20）
+#!date=2026-12-30 16:20
 # 自动生成，来源及署名见 adblock-report.md。奶思 fmz200、Reukix、怎么肥事、zirawell、ishowshu、kokoryh、lh0410。
 # 奶思规则与什么值得买规则沿用 GPL-3.0，见 licenses/fmz200-wool_scripts-GPL-3.0.txt。
 
@@ -191,7 +191,7 @@ DOMAIN,httpdns.music.163.com,REJECT
 ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=getWidgetV1052 - reject
 
 [Map Local]
-^https?:\/\/haojia\.m\.smzdm\.com\/detail_modul\/other_modul\? data-type=text data="{}" header="Content-Type:application/json"
+^https?:\/\/haojia\.m\.smzdm\.com(?::443)?\/detail_modul\/other_modul\? data-type=text data="{}" header="Content-Type:application/json"
 ^https:\/\/ci\.xiaohongshu\.com(?::443)?\/system_config\/watermark(?:[/?]|$) data-type=tiny-gif status-code=200
 ^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/v1\/surprisebox\/get_style\/?(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/www\.xiaohongshu\.com(?::443)?\/api\/marketing\/box\/trigger\/?(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -333,19 +333,19 @@ http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post
 虎扑开屏与广告配置 = type=http-response, pattern=^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*(?:config\/app|reward-free-ad\/popup|interfaceAd\/getOther\/batch)(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
 虎扑社区去广告 = type=http-response, pattern=^https:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^/?#]+\/)*(?:recommend\/v\d+(?:\.\d+)*\/getRecommendList|lego\/data)(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
 虎扑赛事与新闻去广告 = type=http-response, pattern=^https:\/\/games\.mobileapi\.hupu\.com\/(?:[^/?#]+\/)*(?:device\/v\d+(?:\.\d+)*\/nav\/content|news\/(?:recommendNewsCommonList|newsCommonList))(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
-值得买好价详情 = type=http-response, pattern=^https?:\/\/haojia\.m\.smzdm\.com\/detail_modul\/user_related_modul\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
-值得买好价榜单 = type=http-response, pattern=^https?:\/\/haojia-api\.smzdm\.com\/ranking_list\/articles\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
-值得买搜索热榜 = type=http-response, pattern=^https?:\/\/s-api\.smzdm\.com\/sou\/filter\/tags\/hot_tags\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
-值得买搜索结果 = type=http-response, pattern=^https?:\/\/s-api\.smzdm\.com\/sou\/list_v10\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
-值得买创作中心 = type=http-response, pattern=^https?:\/\/user-api\.smzdm\.com\/vip\/creator_user_center, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
-值得买会员页面 = type=http-response, pattern=^https?:\/\/user-api\.smzdm\.com\/vip$, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
-值得买开屏 = type=http-response, pattern=^https?:\/\/app-api\.smzdm\.com\/util\/loading, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
-值得买弹窗 = type=http-response, pattern=^https?:\/\/app-api\.smzdm\.com\/util\/update, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
-值得买个人页卡片 = type=http-response, pattern=^https?:\/\/user-api\.smzdm\.com\/vip\/bottom_card_list, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
-值得买好价列表 = type=http-response, pattern=^https?:\/\/haojia-api\.smzdm\.com\/home\/list, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
-值得买首页推荐 = type=http-response, pattern=^https?:\/\/homepage-api\.smzdm\.com\/v3\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
-值得买发布气泡 = type=http-response, pattern=^https?:\/\/article-api\.smzdm\.com\/publish\/get_bubble, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
-值得买钱包入口 = type=http-response, pattern=^https?:\/\/qianbao\.smzdm\.com\/v\d\/app\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
+值得买好价详情 = type=http-response, pattern=^https?:\/\/haojia\.m\.smzdm\.com(?::443)?\/detail_modul\/user_related_modul\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
+值得买好价榜单 = type=http-response, pattern=^https?:\/\/haojia-api\.smzdm\.com(?::443)?\/ranking_list\/articles\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
+值得买搜索热榜 = type=http-response, pattern=^https?:\/\/s-api\.smzdm\.com(?::443)?\/sou\/filter\/tags\/hot_tags\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
+值得买搜索结果 = type=http-response, pattern=^https?:\/\/s-api\.smzdm\.com(?::443)?\/sou\/list_v10\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
+值得买创作中心 = type=http-response, pattern=^https?:\/\/user-api\.smzdm\.com(?::443)?\/vip\/creator_user_center, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/smzdm_ads.js, requires-body=true, timeout=60
+值得买会员页面 = type=http-response, pattern=^https?:\/\/user-api\.smzdm\.com(?::443)?\/vip(?:\?|$), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
+值得买开屏 = type=http-response, pattern=^https?:\/\/app-api\.smzdm\.com(?::443)?\/util\/loading, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
+值得买弹窗 = type=http-response, pattern=^https?:\/\/app-api\.smzdm\.com(?::443)?\/util\/update, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
+值得买个人页卡片 = type=http-response, pattern=^https?:\/\/user-api\.smzdm\.com(?::443)?\/vip\/bottom_card_list, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
+值得买好价列表 = type=http-response, pattern=^https?:\/\/haojia-api\.smzdm\.com(?::443)?\/home\/list, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
+值得买首页推荐 = type=http-response, pattern=^https?:\/\/homepage-api\.smzdm\.com(?::443)?\/v3\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
+值得买发布气泡 = type=http-response, pattern=^https?:\/\/article-api\.smzdm\.com(?::443)?\/publish\/get_bubble, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
+值得买钱包入口 = type=http-response, pattern=^https?:\/\/qianbao\.smzdm\.com(?::443)?\/v\d\/app\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
 小红书笔记与实况保存 = type=http-response, pattern=^https:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/(?:v1\/note\/(?:imagefeed|live_photo\/save)|v2\/note\/feed|v3\/note\/videofeed)\/?(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/xiaohongshu-adblock.js?v=20261230-1100, requires-body=true, max-size=2097152, timeout=5
 小红书视频保存 = type=http-response, pattern=^https:\/\/(?:edith|rec|www)\.xiaohongshu\.com(?::443)?\/api\/sns\/(?:v4\/note\/videofeed|v10\/note\/video\/save)\/?(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/xiaohongshu-adblock.js?v=20261230-1100, requires-body=true, max-size=2097152, timeout=5
 小红书评论实况保存 = type=http-response, pattern=^https:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/(?:v5\/note\/comment\/list|v1\/interaction\/comment\/video\/download)\/?(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/xiaohongshu-adblock.js?v=20261230-1100, requires-body=true, max-size=2097152, timeout=5
