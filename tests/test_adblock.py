@@ -94,6 +94,19 @@ class Rules(unittest.TestCase):
               {"banner_v2": [tools, {"cell_type": 23003, "title": "汽车"}],
                "rows": ads + [goods], "filter": ["绝对值"]},
               {"banner_v2": [tools], "rows": [goods], "filter": ["绝对值"]})
+        # 模拟好价翻页，两条商品之间夹着没有顶层广告标记的异型卡片。
+        berries = {"cell_type": "39001", "title": "蓝莓", "price": 79.9}
+        wings = {"cell_type": 39001, "title": "鸡翅", "price": 63.9}
+        insert = {"cell_type": "other", "image": "banner.jpg"}
+        marked = {"cell_type": "39001", "ad_campaign_id": "123"}
+        check("haojia-api.smzdm.com:443/home/list?page=2",
+              {"rows": [berries, insert, marked, wings], "page": 2, "filter": ["绝对值"]},
+              {"rows": [berries, wings], "page": 2, "filter": ["绝对值"]})
+        # 其他布局不能套用商品白名单，删完广告后也不能因误判清空整页。
+        unknown = {"cell_type": "new_layout", "title": "新品"}
+        check("haojia-api.smzdm.com/home/list", {"rows": [unknown, marked]}, {"rows": [unknown]})
+        check("haojia-api.smzdm.com/ranking_list/articles", {"rows": [berries, unknown]},
+              {"rows": [berries, unknown]})
         check("s-api.smzdm.com/sou/list_v10", {"top_aladdin": [normal, {"ad": {"id": 1}}]},
               {"top_aladdin": [normal]})
         component = {"zz_type": "list", "zz_content": ads + keep, "pos": 3}
