@@ -11,10 +11,10 @@
     "米家": "home.mi.com",
     "滴滴出行": "res.xiaojukeji.com common.diditaxi.com.cn hd.xiaojukeji.com freight.xiaojukeji.com daijia.kuaidadi.com ct.xiaojukeji.com conf.diditaxi.com.cn",
     "中国联通": "m.client.10010.com res.mall.10010.cn",
-    "12306": "ad.12306.cn"
+    "12306": "ad.12306.cn",
+    "京东": "api.m.jd.com"
   },
   "domain_only": [
-    "京东",
     "美团",
     "网易云音乐"
   ]

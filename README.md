@@ -38,7 +38,7 @@ Apple 和国内列表内的域名直连。`GEOIP,CN,DIRECT,no-resolve` 只判断
 
 - 先添加合并版，停用原 walter去广告、墨鱼去开屏 2.0、高德、闲鱼、微信小程序和小红书专项，再启用合并版。旧模块可保留用于回退。不要同时开启两套。保留本地证书固定、walter个人配置及 WeatherKit 等独立模块。
 - 构建器按 config/apps.json 的 personal 顺序读取 rules/ 下的同名 .sgmodule 片段，合并解密主机和规则。模块说明来自 rules/header.txt。请修改源片段，构建后提交两份生成文件，勿直接编辑 modules/adblock.sgmodule 或 modules/walter-merged.sgmodule。原个人订阅仍优先生效（内置什么值得买、虎扑无广告 JSON、小红书首页/本地流纯图文及开屏、搜索、关注和详情净化、Zoom Earth 手机网页底部去广告（仅解密 zoom.earth）、京东 CDN 直连与 12306 直连例外）。
-- 上游以奶思（`fmz200/wool_scripts`）原生 Shadowrocket 模块为唯一主基线，按 [高频应用清单](config/apps.json) 分层精选：`mitm` 仅覆盖高频主力 App 且严禁通配符域名（数量见检查报告）；`domain_only` 仅提取不触发 HTTPS 解密的纯域名广告拦截（如京东、美团、网易云音乐）。自动跳过金融/支付/证券类应用、模板占位符脚本及已知脏规则，并强制保护 `dgstatic.jd.com` 与 `goblin.hupu.com`。
+- 上游以奶思（`fmz200/wool_scripts`）原生 Shadowrocket 模块为主基线，京东另接入 ukix，按 [高频应用清单](config/apps.json) 分层精选：`mitm` 仅覆盖高频主力 App 且严禁通配符域名（数量见检查报告）；`domain_only` 仅提取不触发 HTTPS 解密的纯域名广告拦截（如美团、网易云音乐）。自动跳过金融/支付/证券类应用、模板占位符脚本及已知脏规则，并强制保护 `dgstatic.jd.com` 与 `goblin.hupu.com`。
 - 主配置使用 `AdRules` 的 `DOMAIN-SET`（`adrules_domainset.txt`）零解密拦截通用广告域名，构建器同步校验模块主机与 AdRules 的交集。
 
 ### 构建与维护
@@ -47,13 +47,13 @@ Apple 和国内列表内的域名直连。`GEOIP,CN,DIRECT,no-resolve` 只判断
 
 小红书接口参考 [Reukix/ukix](https://github.com/Reukix/ukix/blob/main/Script/Xiaohongshu.sgmodule)，使用本地 JQ 和 Map Local，保留搜索热榜、提示词、主题和商城，图片、视频、笔记实况和评论实况的保存由本仓库的 [独立脚本](scripts/xiaohongshu-adblock.js) 处理。媒体 ID 与完整播放链接仅缓存在设备上，最多 80 条，30 分钟后不再使用，下次写入时清理。仅在匹配对应资源时替换保存地址，服务器未返回原始资源或水印已嵌入画面时无法保证去除。
 
-### 购物类专项与京东可选模块
+### 购物类专项与京东上游
 
 接口参考 [Reukix/ukix](https://github.com/Reukix/ukix/tree/main/Script) 的 JD、Taobao、FuckADS、meituan 和 FleaMarket。订阅地址保持不变，无需叠加上述第三方模块。
 
 - 闲鱼补充首页、关注、社区、新品、同城、交易详情等接口。搜索 JQ 继承原脚本的广告标识、模板过滤及顶部清理，同时识别反馈字段中的广告标记。上游原搜索规则继续参与审核，生成时只执行一次。
 - 淘宝补充飞猪开屏、活动配置及两台 CDN 上的部分竖屏图片规格。美团补充开屏与带参数的营销 ZIP，其他编号的配置只清理广告字段。拼多多仅新增营销视频目录。公共规则只补充 6 个精确广告域名。
-- 默认不解密京东主接口，继续保留京东 CDN 直连及 HTTPDNS。历史上解密主接口曾伴随订单页卡顿。仅需要额外净化时，发布后可单独添加 [京东增强](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/modules/jd-enhanced.sgmodule)，不要加入 personal。只匹配 URL 中明确标识的开屏、首页请求，不处理仅在 POST 正文中指明的接口。没有 Base64 编解码能力时保留编码响应。出现订单页卡顿请停用该可选模块。
+- 京东已纳入精选合并版。奶思负责域名、HTTPDNS 拦截和组件规则，[ukix 京东模块](https://github.com/Reukix/ukix/blob/main/Script/JD.sgmodule) 提供本地映射和唯一的 client.action 响应脚本。保留值得买跳转所需的 dgstatic.jd.com 直连。无需单独添加京东增强。启用后会解密 api.m.jd.com，包括订单等请求，历史上曾出现订单页卡顿，更新后请留意。
 - 首次更新后建议实机检查值得买跳京东、闲鱼搜索和订单售后、淘宝商品图片、美团点餐及拼多多商品视频。离线检查本仓库脚本时使用工作区文件，联网构建仍校验远程脚本。
 
 使用 Python 3.12 标准库运行 `python scripts/build_adblock.py`。本地下载缓存位于 `.private`，可用 `--offline` 重放。更改 `config/apps.json` 时，`mitm` 键对应奶思原生模块中的 `# > 应用名`、值为允许解密的精确主机名；`domain_only` 为只取纯域名拦截的分组列表。先查看报告和上游差异，确认后在本地运行 `python scripts/build_adblock.py --offline --approve`，核对 `git diff` 并一并提交 `config/approved.json`、`config/script-sha256.json`、模块及报告。工作流不会使用 `--approve`。

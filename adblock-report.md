@@ -4,7 +4,7 @@
 
 待审核项 0 项 · 需核查域名 0 个 · 脚本基线差异 0 项
 
-本次上游精选 11 个高频 MITM 分组 + 3 个零 MITM 纯域名分组（另含个人规则），共 148 条上游输入规则。合并模块共含 47 个 MITM 主机，其中 0 个通配符。
+本次上游精选 12 个高频 MITM 分组 + 2 个零 MITM 纯域名分组（另含个人规则），共 154 条上游输入规则。合并模块共含 48 个 MITM 主机，其中 0 个通配符。
 
 [最近执行记录及时间](https://github.com/lh0410/shadowrocket-config/actions/workflows/adblock.yml) · 静态检查不代表手机实际命中。
 
@@ -42,7 +42,7 @@
 | 滴滴出行 | MITM | 7 | 11 | 11 | Map Local:1 / Script:10 |
 | 中国联通 | MITM | 2 | 5 | 5 | Rule:1 / Map Local:4 |
 | 12306 | MITM | 1 | 1 | 1 | Script:1 |
-| 京东 | 纯域名 | 0 | 13 | 13 | Rule:13 |
+| 京东 | MITM | 1 | 19 | 19 | Rule:16 / URL Rewrite:1 / Map Local:1 / Script:1 |
 | 美团 | 纯域名 | 0 | 10 | 10 | Rule:10 |
 | 网易云音乐 | 纯域名 | 0 | 5 | 5 | Rule:5 |
 
@@ -50,13 +50,15 @@
 
 | 来源 | 文件标注时间 | 读取状态 |
 |---|---|---|
+| [ukix 京东](https://raw.githubusercontent.com/Reukix/ukix/main/Script/JD.sgmodule) | 2026-11-16 | 下载成功 |
 | [奶思](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Shadowrocket/module/blockAds.srmodule) | 2026-12-27 17:03:55 | 下载成功 |
-| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-30 08:57:35 | 下载成功 |
+| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-30 12:35:20 | 下载成功 |
 
-共校验 9 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。
+共校验 10 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。
 
 <details><summary>脚本 SHA-256 前 12 位</summary>
 
+- [jd.js?v=a8c2ac0c50f1](https://raw.githubusercontent.com/Reukix/ukix/refs/heads/main/js/adblock/jd.js?v=a8c2ac0c50f1) `a8c2ac0c50f1`
 - [didiAds.js](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/didi/didiAds.js) `c4f17a8ca8b2`
 - [myBlockAds.js](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/myBlockAds.js) `4cf621004248`
 - [Smzdm.js](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js) `611b9fa8cb10`

@@ -18,7 +18,9 @@ LOCK = ROOT / "config/approved.json"
 SCRIPT_LOCK = ROOT / "config/script-sha256.json"
 RAW = "https://raw.githubusercontent.com/"
 
+UKIX_JD = RAW + "Reukix/ukix/refs/heads/main/js/adblock/jd.js"
 SOURCES = {
+    "ukix 京东": RAW + "Reukix/ukix/main/Script/JD.sgmodule",
     "奶思": RAW + "fmz200/wool_scripts/main/Shadowrocket/module/blockAds.srmodule",
     "AdRules": RAW + "Cats-Team/AdRules/main/adrules_domainset.txt",
 }
@@ -42,16 +44,11 @@ SKIP = {
         "m1\\.ad\\.10010\\.com\\/noticeMag",
         "m1.ad.10010.com/noticeMag",
     ),
-    # 取消 api.m.jd.com MITM 后，放行京东原生 HTTPDNS 加速，仅拦截纯广告域名
-    "京东": (
-        "dns.jd.com",
-        "101.124.19.122",
-        "2402:db40:5100:1011::5",
-    ),
 }
 
 # 允许引用的上游脚本仓库白名单前缀
 ALLOWED_SCRIPT_PREFIXES = (
+    UKIX_JD + "?v=",
     RAW + "lh0410/shadowrocket-config/",
     RAW + "fmz200/wool_scripts/",
     RAW + "ishowshu/qx/",
@@ -240,6 +237,20 @@ GOOFISH_HOME_JQ = (
 )
 
 
+def jd_rules(naisi, ukix, hosts):
+    """奶思提供域名、HTTPDNS 和组件规则，client.action 只使用 ukix 的响应脚本。"""
+    sections = split_sections(ukix)
+    scripts = sections.get("Script", [])
+    maps = sections.get("Map Local", [])
+    if hosts != ["api.m.jd.com"] or hostnames(ukix) != hosts or len(scripts) != 1 or not maps:
+        raise ValueError("ukix 京东主机或规则结构变化，请审核")
+    if not any(line.startswith("DOMAIN-SUFFIX,jddebug.com,REJECT") for sec, line in naisi if sec == "Rule"):
+        raise ValueError("奶思京东分组缺少 jddebug.com 拦截，请重新核对 ukix 诊断规则")
+    # jddebug.com 已由奶思整域拦截，无须重复引入诊断 URL 规则。
+    selected = [(sec, line) for sec, line in naisi if sec != "Script"]
+    return selected + [("Map Local", line) for line in maps] + [("Script", scripts[0])]
+
+
 def select(data, apps):
     """按 apps.json 精选高频 MITM 分组与零 MITM 纯域名分组。"""
     upstream = parse_naisi_groups(data["奶思"])
@@ -257,6 +268,8 @@ def select(data, apps):
         if any("*" in h for h in hosts):
             raise ValueError(f"{name} 禁止配置通配符 MITM 域名: {hosts}")
         raw_rules = upstream.get(name, [])
+        if name == "京东":
+            raw_rules = jd_rules(raw_rules, data["ukix 京东"], hosts)
         rules = []
         for sec, line in raw_rules:
             if any(word in line for word in SKIP.get(name, ())):
@@ -428,9 +441,9 @@ def render(base, groups, updated_at=None):
     stamp = updated_at or beijing_now()
     out = [
         "#!name=walter去广告（精选合并）",
-        f"#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。（更新：{stamp}）",
+        f"#!desc=个人规则优先，精选奶思与 ukix 京东规则。启用前停用旧版及其他去广告模块。（更新：{stamp}）",
         f"#!date={stamp}",
-        "# 自动生成，来源及署名见 adblock-report.md。奶思 fmz200、怎么肥事、zirawell、ishowshu、kokoryh、lh0410。",
+        "# 自动生成，来源及署名见 adblock-report.md。奶思 fmz200、Reukix、怎么肥事、zirawell、ishowshu、kokoryh、lh0410。",
         "# 奶思规则与什么值得买规则沿用 GPL-3.0，见 licenses/fmz200-wool_scripts-GPL-3.0.txt。",
     ]
     for sec in SECTIONS:

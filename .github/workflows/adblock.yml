@@ -15,8 +15,6 @@ on:
       - 'tests/test_adblock.py'
       - 'tests/adblock.test.cjs'
       - 'tests/xiaohongshu.test.cjs'
-      - 'tests/jd.test.cjs'
-      - 'modules/jd-enhanced.sgmodule'
 
 permissions:
   contents: write

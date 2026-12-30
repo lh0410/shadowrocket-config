@@ -1,9 +1,0 @@
-#!name=walter京东增强（可选）
-#!desc=仅净化开屏和首页广告。解密京东主接口可能影响订单页，出现卡顿请停用。（更新：2026-12-30 11:09）
-#!date=2026-12-30 11:09
-
-[Script]
-京东开屏与首页 = type=http-response, pattern=^https:\/\/api\.m\.jd\.com(?::443)?\/client\.action\?(?:[^&#]*&)*functionId=(?:start|startup|getSplash|getTabHomeInfo|welcomeHome)(?:&|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/jd-adblock.js?v=20261230-1109, requires-body=true, max-size=2097152, timeout=5
-
-[MITM]
-hostname = %APPEND% api.m.jd.com

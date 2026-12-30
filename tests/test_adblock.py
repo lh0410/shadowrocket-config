@@ -31,11 +31,33 @@ class Rules(unittest.TestCase):
         self.assertNotIn("goblin.hupu.com,REJECT", self.module)
         self.assertIn("DOMAIN,ad.12306.cn,DIRECT", self.module)
         self.assertIn("edith.xiaohongshu.com", self.module)
-        self.assertNotIn("api.m.jd.com", b.hostnames(self.module))
-        self.assertNotIn("DOMAIN,dns.jd.com,REJECT", self.module)
-        self.assertNotIn("101.124.19.122", self.module)
+        self.assertIn("api.m.jd.com", b.hostnames(self.module))
+        self.assertIn("DOMAIN,dns.jd.com,REJECT", self.module)
+        self.assertIn("IP-CIDR,101.124.19.122/32,REJECT,no-resolve", self.module)
+        self.assertIn("IP-CIDR6,2402:db40:5100:1011::5/128,REJECT,no-resolve", self.module)
         self.assertIn("DOMAIN-SUFFIX,jzt.jd.com,REJECT", self.module)
         self.assertNotIn("type=cron", self.module)
+
+    def test_jd_upstream(self):
+        sections = b.split_sections(self.module)
+        api = "https://api.m.jd.com/client.action"
+        for query in ("", "?functionId=start", "?client=iphone&functionId=getSplash", "?functionId=myOrderInfo"):
+            matches = [line for line in sections["Script"]
+                       if re.search(line.split("pattern=")[1].split(",")[0], api + query)]
+            self.assertEqual(len(matches), 1)
+            self.assertIn("script-path=" + b.UKIX_JD + "?v=", matches[0])
+        maps = [re.compile(line.split()[0]) for line in sections["Map Local"]]
+        for name in ("searchBoxWord", "stationPullService", "uniformRecommend0", "uniformRecommend6"):
+            self.assertTrue(any(r.search(api + "?client=iphone&functionId=" + name) for r in maps))
+        for name in ("myOrderInfo", "orderTrackBusiness", "pay", "start"):
+            self.assertFalse(any(r.search(api + "?functionId=" + name) for r in maps))
+        self.assertIn("functionId=getWidgetV1052 - reject", self.module)
+        self.assertIn("DOMAIN,dgstatic.jd.com,DIRECT", self.module)
+        self.assertNotIn("jd-adblock.js", self.module)
+        self.assertNotIn("jingdong/jingdong.js", self.module)
+        self.assertNotIn("api.m.jd.com", b.hostnames(self.base))
+        with self.assertRaises(ValueError):
+            b.jd_rules([], "[MITM]\nhostname = %APPEND% other.jd.com", ["api.m.jd.com"])
 
     def test_goofish_home_uses_only_jq(self):
         lines = [line for line in self.module.splitlines() if b.GOOFISH_HOME in line]
@@ -124,7 +146,7 @@ class Rules(unittest.TestCase):
         ):
             self.assertEqual(hits("https://" + path), 1, path)
         for path in (
-            "api.m.jd.com/client.action?functionId=myOrderInfo", "dgstatic.jd.com/product/1",
+            "api.m.jd.com/client.action.other", "dgstatic.jd.com/product/1",
             "wmapi.meituan.com/api/v7/order", "s3plus.meituan.net/v1/mss_a/menu/a.zip?sign=x",
             "gw.alicdn.com/imgextra/i1/123/Abc-1-tps-1080-1440.jpg_1080x0q90.webp",
             "heic.alicdn.com/imgextra/i2/123/product.jpg", "video-dsp.pddpic.com/product/a.mp4",
