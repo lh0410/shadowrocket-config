@@ -1,0 +1,6 @@
+[Body Rewrite]
+# Zoom Earth 手机网页：移除底栏占位，并在地图初始化前启用站点的无广告布局
+http-response ^https:\/\/zoom\.earth\/[^.?#\s]*(?:\?.*)?$ (<body)(\s)class="mobile-footer"(>\s*<main\sclass=") $1$3ui-ad-none$2
+
+[MITM]
+hostname = %APPEND% zoom.earth

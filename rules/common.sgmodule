@@ -1,0 +1,14 @@
+[Rule]
+# 公共广告 SDK：穿山甲和欢效
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
+DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT
+DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT
+DOMAIN,sdk.adhuanxiao.com,REJECT
+
+# FuckADS 精选广告主机，仅按完整域名匹配
+DOMAIN,lf-ad-ies.bytecdn.cn,REJECT
+DOMAIN,miniapp-ad.cdn.bcebos.com,REJECT
+DOMAIN,iad.g.163.com,REJECT
+DOMAIN,adx.zuoyebang.com,REJECT
+DOMAIN,xadsmartget.adgain.cn,REJECT
+DOMAIN,ad.aggrxinc.com,REJECT

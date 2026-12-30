@@ -1,0 +1,13 @@
+[Rule]
+# 虎扑：放行 goblin.hupu.com 覆盖主配置 AdRules 整域拦截，广告交由下方脚本秒回无广告结构
+URL-REGEX,^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*interfaceAd\/getOther\/v\d+(?:\.\d+)*(?:\?|$),DIRECT
+DOMAIN,goblin.hupu.com,DIRECT
+
+[Script]
+虎扑广告清空 = type=http-request, pattern=^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*interfaceAd\/getOther\/v\d+(?:\.\d+)*(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=false, timeout=5
+虎扑开屏与广告配置 = type=http-response, pattern=^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*(?:config\/app|reward-free-ad\/popup|interfaceAd\/getOther\/batch)(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
+虎扑社区去广告 = type=http-response, pattern=^https:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^/?#]+\/)*(?:recommend\/v\d+(?:\.\d+)*\/getRecommendList|lego\/data)(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
+虎扑赛事与新闻去广告 = type=http-response, pattern=^https:\/\/games\.mobileapi\.hupu\.com\/(?:[^/?#]+\/)*(?:device\/v\d+(?:\.\d+)*\/nav\/content|news\/(?:recommendNewsCommonList|newsCommonList))(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=true, max-size=2097152, timeout=10
+
+[MITM]
+hostname = %APPEND% goblin.hupu.com, bbs.mobileapi.hupu.com, games.mobileapi.hupu.com

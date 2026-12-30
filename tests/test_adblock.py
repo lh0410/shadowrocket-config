@@ -43,19 +43,126 @@ class Rules(unittest.TestCase):
         for host in ("acs", "g-acs"):
             self.assertRegex(f"https://{host}.m.goofish.com/gw/mtop.taobao.idlehome.home.nextfresh/8.0", b.GOOFISH_HOME)
 
-    def test_goofish_home_filter(self):
+    def jq_filter(self, expression):
         if shutil.which("jq"):
             def apply(value):
                 return json.loads(subprocess.check_output(
-                    ["jq", "-c", b.GOOFISH_HOME_JQ], input=json.dumps(value).encode()))
+                    ["jq", "-c", expression], input=json.dumps(value).encode()))
         else:
             try:
                 import jq
             except ImportError:
                 self.skipTest("需要 jq 或 Python jq")
-            program = jq.compile(b.GOOFISH_HOME_JQ)
+            program = jq.compile(expression)
             apply = lambda value: program.input_value(value).first()
 
+        return apply
+
+    def test_personal_sources(self):
+        names = self.apps["personal"]
+        stamp = b.extract_date(self.base)
+        self.assertEqual(b.render_personal(names, stamp), self.base)
+        with self.assertRaisesRegex(ValueError, "重复或冲突"):
+            b.render_personal(names + ["hupu"], stamp)
+
+    def test_xiaohongshu(self):
+        rules = [line.split(" ", 2) for line in b.split_sections(self.module)["Body Rewrite"]
+                 if "xiaohongshu" in line]
+        self.assertEqual(len(rules), 7)
+
+        def run(path, data, expected, host="edith"):
+            url = f"https://{host}.xiaohongshu.com:443/api/sns/{path}?page=1"
+            matches = [expr for _, pattern, expr in rules if re.match(pattern, url)]
+            self.assertEqual(len(matches), 1, url)
+            apply = self.jq_filter(matches[0].strip("'"))
+            self.assertEqual(apply({"data": data, "code": 0}), {"data": expected, "code": 0})
+            self.assertEqual(apply({"code": 500}), {"code": 500})
+
+        note = {"type": "normal", "ads_info": {}, "card_icon": []}
+        cards = [{"type": "video"}, dict(note, related_ques=["q"])]
+        cards += [dict(note, **x) for x in ({"ads_info": {"id": 1}}, {"card_icon": "shop"},
+                  {"note_attributes": ["goods"]}, {"has_related_goods": True}, {"model_type": "live_v2"})]
+        run("v6/homefeed", cards, [note], "rec")
+        run("v3/localfeed", cards, [note])
+        run("v6/homefeed", {"unexpected": 1}, {"unexpected": 1})
+        keep = [{"model_type": kind} for kind in ("note", "user", "topic")]
+        ads = [{"model_type": "ad"}, {"ads_info": [1]}]
+        run("v10/search/notes", {"items": keep + ads}, {"items": keep}, "so")
+        for path in ("v4/followfeed", "v2/user/followings/followfeed"):
+            run(path, {"items": keep + ads + [{"recommend_reason": "recommend_user"}]}, {"items": keep})
+        run("v1/search/banner_list", [1], [])
+        run("v1/system_service/config", {"splash": 1, "store": 2, "app_theme": 3}, {"store": 2, "app_theme": 3})
+        run("v2/system_service/splash_config", {"ads_groups": [1]}, {"ads_groups": []})
+        run("v2/note/widgets", {"generic": 1, "cooperate_binds": 2}, {"generic": 1})
+        local = [line.split()[0] for line in b.split_sections(self.module)["Map Local"] if "xiaohongshu" in line]
+        for path in ("www/marketing/box/trigger", "www/sns/v1/ads/resource", "edith/sns/v1/surprisebox/get_style"):
+            host, suffix = path.split("/", 1)
+            self.assertTrue(any(re.match(p, f"https://{host}.xiaohongshu.com/api/{suffix}") for p in local))
+        for path in ("v1/search/hot_list", "v4/search/hint", "v4/search/trending", "v1/surprisebox/submit_action"):
+            url = "https://edith.xiaohongshu.com/api/sns/" + path
+            self.assertFalse(any(re.match(p, url) for p in local + [r[1] for r in rules]))
+
+    def test_shopping_endpoints(self):
+        patterns = list(b.module_patterns(self.module))
+
+        def hits(url):
+            return sum(bool(p.search(url)) for p, _ in patterns)
+
+        for path in (
+            "s3plus.meituan.net/v1/mss_a/waimai-alita/a.zip?sign=x",
+            "s3plus.meituan.net/v1/mss_a/waimai-alita/a.zip",
+            "s3plus.meituan.net/ocean-blk-index/index/blk_conf_73.json",
+            "s3plus.meituan.net/ocean-blk-index/index/blk_conf_83.json",
+            "wmapi.meituan.com/api/v7/openscreen", "wmapi.meituan.com/api/v7/openscreen?t=1",
+            "acs.m.taobao.com/gw/mtop.fliggy.crm.screen.predict/1.0",
+            "poplayer.template.alibaba.com/abc-def.json?x=1",
+            "poplayer.template.alibaba.com/abc.json", "poplayer.template.alibaba.com:443/abc.json",
+            "gw.alicdn.com/imgextra/i1/123/Abc-1-tps-1080-1920.jpg_1080x0q90.webp",
+            "video-dsp.pddpic.com/market-dsp-video/a.mp4",
+            "g-acs.m.goofish.com/gw/mtop.taobao.idlemtopsearch.search/1.0",
+            "acs.m.goofish.com/gw/mtop.taobao.idle.local.near.by.corner.info/1.0",
+        ):
+            self.assertEqual(hits("https://" + path), 1, path)
+        for path in (
+            "api.m.jd.com/client.action?functionId=myOrderInfo", "dgstatic.jd.com/product/1",
+            "wmapi.meituan.com/api/v7/order", "s3plus.meituan.net/v1/mss_a/menu/a.zip?sign=x",
+            "gw.alicdn.com/imgextra/i1/123/Abc-1-tps-1080-1440.jpg_1080x0q90.webp",
+            "heic.alicdn.com/imgextra/i2/123/product.jpg", "video-dsp.pddpic.com/product/a.mp4",
+            "acs.m.taobao.com/gw/mtop.trade.pay/1.0", "acs.m.goofish.com/gw/mtop.taobao.idle.refund/1.0",
+        ):
+            self.assertEqual(hits("https://" + path), 0, path)
+        for name in ("init.sms.mob.com", "sdkapi.sms.mob.com", "code.sms.mob.com", "tpns.qq.com",
+                     "qzs.qq.com", "atoken.m.taobao.com", "firebaseinappmessaging.googleapis.com"):
+            self.assertNotIn(name, self.module)
+
+    def test_shopping_jq(self):
+        def apply(key, value):
+            lines = [line for line in b.split_sections(self.module)["Body Rewrite"]
+                     if key in line.split()[1].replace("\\", "")]
+            self.assertEqual(len(lines), 1, key)
+            run = self.jq_filter(lines[0].split("'", 2)[1])
+            self.assertEqual(run({"error": 1}), {"error": 1})
+            return run(value)
+
+        keep = [{"render": x} for x in ("orderStatusVO", "logistics", "addressInfoVO",
+                                       "refund", "orderInfoVO", "pay", "unknown")]
+        trade = {"data": {"components": keep + [{"render": "adBanner"}]}}
+        self.assertEqual(apply("idle.trade.full.info", trade)["data"]["components"], keep)
+        for name in ("idle.fun.follow.feed.list", "idlehome.home.newitem.page"):
+            cards = [{"data": {"bizType": "AD"}}, {"data": {"clickParam": {"args": {"cardType": "mamaAD"}}}}]
+            self.assertEqual(apply(name, {"data": {"sections": cards + keep}})["data"]["sections"], keep)
+        ads = [{"data": {"item": {"main": {"exContent": item}}}} for item in (
+            {"isAliMaMaAD": "true"}, {"isAliMaMaAD": True},
+            {"dislikeFeedback": {"clickParam": {"args": {"bizType": "ad"}}}})]
+        ads.append({"data": {"template": {"name": "idlefish_search_card_category_select"}}})
+        data = {"resultList": keep + ads, "topList": [1], "resultPrefixBar": 1}
+        self.assertEqual(apply("idlemtopsearch.search/", {"data": data})["data"], {"resultList": keep, "topList": []})
+        self.assertEqual(apply("blk_conf_", {"ads": [1], "data": {"adList": [1], "cart": 2}}), {"data": {"cart": 2}})
+        self.assertEqual(apply("poplayer.template", {"res": {"images": [1]}, "link": "x"}),
+                         {"res": {"images": []}, "link": "x"})
+
+    def test_goofish_home_filter(self):
+        apply = self.jq_filter(b.GOOFISH_HOME_JQ)
         item = {"data": {"cardTypeValue": "Item"}}
         cards = [item, {"data": {"cardTypeValue": "Banner"}}]
         cards += [{"data": {**item["data"], "bizType": t}} for t in ("AD", "homepage")]

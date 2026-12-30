@@ -46,7 +46,7 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM and Hu
     'DOMAIN,ad.12306.cn,DIRECT',
     'DOMAIN,goblin.hupu.com,DIRECT'
   ]);
-  assert.equal(rejectRules.length, 14);
+  assert.equal(rejectRules.length, 20);
   assert.deepEqual(rejectRules.slice(0, 4), [
     'DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT',
     'DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT',
@@ -58,7 +58,7 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM and Hu
   assert(!module.split('\n').some(line => line.includes('goblin') && line.includes('REJECT-200')));
   assert(module.includes('[Map Local]\n'));
   assert(module.includes('[Body Rewrite]\n'));
-  assert(module.includes('edith\\.xiaohongshu\\.com\\/api\\/sns\\/v\\d+\\/(homefeed|localfeed)'));
+  assert(module.includes('(?:edith|rec)\\.xiaohongshu\\.com(?::443)?\\/api\\/sns\\/v\\d+\\/(?:homefeed|localfeed)'));
   const scripts = module.split('\n').filter(line => line.includes('script-path='));
   const smzdmScripts = scripts.filter(line => line.includes('/Scripts/smzdm/'));
   const hupuScripts = scripts.filter(line => line.includes('/scripts/hupu-adblock.js'));
@@ -72,11 +72,15 @@ test('the adblock module routes the JD CDN directly and applies the SMZDM and Hu
   assert.equal(new Set(scripts.map(line => line.split(' = ', 1)[0])).size, scripts.length);
 
   const hostname = module.match(/^hostname = %APPEND% (.+)$/m)[1];
-  assert.deepEqual(hostname.split(', '), [
+  assert.deepEqual(hostname.split(', ').sort(), [
     'homepage-api.smzdm.com', 'haojia-api.smzdm.com', 'app-api.smzdm.com', 'user-api.smzdm.com',
     'article-api.smzdm.com', 'qianbao.smzdm.com', 's-api.smzdm.com', 'haojia.m.smzdm.com',
-    'goblin.hupu.com', 'bbs.mobileapi.hupu.com', 'games.mobileapi.hupu.com', 'edith.xiaohongshu.com', 'zoom.earth'
-  ]);
+    'goblin.hupu.com', 'bbs.mobileapi.hupu.com', 'games.mobileapi.hupu.com', 'edith.xiaohongshu.com', 'zoom.earth',
+    'rec.xiaohongshu.com', 'so.xiaohongshu.com', 'www.xiaohongshu.com', 'ci.xiaohongshu.com',
+    'acs.m.goofish.com', 'g-acs.m.goofish.com', 'acs.m.taobao.com', 'guide-acs.m.taobao.com',
+    'poplayer.template.alibaba.com', 'gw.alicdn.com', 'heic.alicdn.com', 'img.meituan.net',
+    's3plus.meituan.net', 'flowplus.meituan.net', 'wmapi.meituan.com', 'video-dsp.pddpic.com'
+  ].sort());
 });
 
 test('Zoom Earth mobile layout skips ad initialization and frees the footer space', () => {

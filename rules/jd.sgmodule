@@ -1,0 +1,3 @@
+[Rule]
+# 京东 CDN 直连
+DOMAIN,dgstatic.jd.com,DIRECT

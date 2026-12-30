@@ -1,6 +1,6 @@
 #!name=walter去广告
-#!desc=过滤什么值得买开屏和信息流广告，优化虎扑开屏并过滤社区、赛事和新闻广告，屏蔽小红书首页和本地流视频，移除 Zoom Earth 手机网页底部广告，拦截穿山甲和欢效广告 SDK。（更新：2026-12-29 17:21）
-#!date=2026-12-29 17:21
+#!desc=过滤什么值得买开屏和信息流广告，优化虎扑开屏并过滤社区、赛事和新闻广告，净化小红书开屏、搜索、关注和详情，首页和本地流仅保留图文，支持图片、视频和实况去水印保存，移除 Zoom Earth 手机网页底部广告，补充闲鱼、淘宝、美团、拼多多及公共广告过滤。（更新：2026-12-30 11:09）
+#!date=2026-12-30 11:09
 
 # 响应脚本和本地映射需要开启 HTTPS 解密。
 # 什么值得买去广告规则改编自奶思（fmz200），感谢怎么肥事提供的脚本。
@@ -19,11 +19,19 @@ DOMAIN,ad.12306.cn,DIRECT
 URL-REGEX,^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*interfaceAd\/getOther\/v\d+(?:\.\d+)*(?:\?|$),DIRECT
 DOMAIN,goblin.hupu.com,DIRECT
 
-# 什么值得买 · 好价推荐
+# 公共广告 SDK：穿山甲和欢效
 DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
 DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT
 DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT
 DOMAIN,sdk.adhuanxiao.com,REJECT
+
+# FuckADS 精选广告主机，仅按完整域名匹配
+DOMAIN,lf-ad-ies.bytecdn.cn,REJECT
+DOMAIN,miniapp-ad.cdn.bcebos.com,REJECT
+DOMAIN,iad.g.163.com,REJECT
+DOMAIN,adx.zuoyebang.com,REJECT
+DOMAIN,xadsmartget.adgain.cn,REJECT
+DOMAIN,ad.aggrxinc.com,REJECT
 
 # 什么值得买
 DOMAIN,aaid.uyunad.com,REJECT
@@ -40,12 +48,70 @@ DOMAIN-SUFFIX,res-ga.smzdm.com,REJECT
 [Map Local]
 ^https?:\/\/haojia\.m\.smzdm\.com\/detail_modul\/other_modul\? data-type=text data="{}" header="Content-Type:application/json"
 
+# 图片保存水印资源
+^https:\/\/ci\.xiaohongshu\.com(?::443)?\/system_config\/watermark(?:[/?]|$) data-type=tiny-gif status-code=200
+# 营销弹窗，不拦截用户提交接口
+^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/v1\/surprisebox\/get_style\/?(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/www\.xiaohongshu\.com(?::443)?\/api\/marketing\/box\/trigger\/?(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/www\.xiaohongshu\.com(?::443)?\/api\/sns\/v1\/ads\/resource\/?(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+
+^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idle\.local\.near\.by\.corner\.info\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+
+# 飞猪开屏资源
+^https:\/\/acs\.m\.taobao\.com(?::443)?\/gw\/mtop\.fliggy\.crm\.screen\.(?:allresource|predict)(?:\/|\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+# 只处理竖屏开屏规格及指定缩放参数，不拦截整站 CDN
+^https:\/\/(?:gw|heic)\.alicdn\.com(?::443)?\/imgextra\/i\d\/\d*\/?[\w!]+-\d-(?:octopus|tps)-(?:1080-(?:1920|2160|2340|2400)|1125-2436)\.(?:jpg|png)_(?:1\d{3}|9\d{2})x(?:\d|1\d{3}|9\d{2})q[59]0(?:\.(?:jpg|webp|heic))?(?:\?|$) data-type=tiny-gif
+
+# 补充无参数、显式端口和带签名的 ZIP，避开原有匹配范围
+^https?:\/\/wmapi\.meituan\.com(?:\/api\/v7\/(?:loadInfo|openscreen|startpicture)\/?$|:(?:80|443)\/api\/v7\/(?:loadInfo|openscreen|startpicture)\/?(?:\?|$)) data-type=text data="{}" header="Content-Type:application/json"
+^https:\/\/s3plus\.meituan\.net(?::443)?\/v1\/mss_\w+\/(?:brandcpt-vedio|waimai-alita)\/\w+\.zip\? data-type=text data="{}" header="Content-Type:application/json"
+^https:\/\/s3plus\.meituan\.net:443\/v1\/mss_\w+\/(?:brandcpt-vedio|waimai-alita)\/\w+\.zip$ data-type=text data="{}" header="Content-Type:application/json"
+^https:\/\/flowplus\.meituan\.net:443\/v1\/mss_\w+\/linglong\/\d+\.jpg data-type=tiny-gif
+^https:\/\/img\.meituan\.net:443\/bizad\/bizad_brandCpt_\d+\.jpg data-type=tiny-gif
+^https:\/\/s3plus\.meituan\.net:443\/ocean-blk-index\/index\/blk_conf_73\.json data-type=text data="{}" header="Content-Type:application/json"
+
+# 只匹配营销视频目录，商品视频和普通图片不处理
+^https:\/\/video-dsp\.pddpic\.com(?::443)?\/market-dsp-video\/ data-type=text data="" status-code=404
+
 [Body Rewrite]
 # Zoom Earth 手机网页：移除底栏占位，并在地图初始化前启用站点的无广告布局
 http-response ^https:\/\/zoom\.earth\/[^.?#\s]*(?:\?.*)?$ (<body)(\s)class="mobile-footer"(>\s*<main\sclass=") $1$3ui-ad-none$2
 
-# 小红书：屏蔽首页及本地流视频，仅保留图文笔记
-http-response-jq ^https?:\/\/edith\.xiaohongshu\.com\/api\/sns\/v\d+\/(homefeed|localfeed) '.data |= map(select(.type == "normal"))'
+# 首页和本地流仅保留图文，去直播、赞助、带货及相关问题
+http-response-jq ^https?:\/\/(?:edith|rec)\.xiaohongshu\.com(?::443)?\/api\/sns\/v\d+\/(?:homefeed|localfeed)\/?(?:\?|$) '. as $orig | try (def marked: . != null and . != false and . != 0 and . != "" and . != [] and . != {}; def paid: (.ads_info | marked) or (.ad_info | marked) or .model_type == "ad" or .is_ad == true; if (.data | type) == "array" then .data |= map(select(type == "object") | select(.type == "normal" and .model_type != "live_v2" and (paid | not) and (.card_icon | marked | not) and .has_related_goods != true and ((.note_attributes | arrays | index("goods")) // null) == null) | del(.related_ques)) else . end) catch $orig'
+# 只删除开屏配置，保留主题和商城
+http-response-jq ^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/v1\/system_service\/config\/?(?:\?|$) '. as $orig | try (del(.data.splash)) catch $orig'
+# 清空开屏广告组
+http-response-jq ^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/v2\/system_service\/splash_config\/?(?:\?|$) '. as $orig | try (if (.data.ads_groups | type) == "array" then .data.ads_groups = [] else . end) catch $orig'
+# 清除搜索横幅，保留热榜和提示词
+http-response-jq ^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/v1\/search\/banner_list\/?(?:\?|$) '. as $orig | try (if (.data | type) == "array" then .data = [] elif (.data | type) == "object" then .data = {} else . end) catch $orig'
+# 保留普通搜索结果、用户和话题
+http-response-jq ^https?:\/\/(?:edith|so)\.xiaohongshu\.com(?::443)?\/api\/sns\/v10\/search\/notes\/?(?:\?|$) '. as $orig | try (def marked: . != null and . != false and . != 0 and . != "" and . != [] and . != {}; def paid: (.ads_info | marked) or (.ad_info | marked) or .model_type == "ad" or .is_ad == true; if (.data.items | type) == "array" then .data.items |= map(if type == "object" then select((paid or .model_type == "ads" or .model_type == "advertisement") | not) else . end) else . end) catch $orig'
+# 关注页仅移除明确广告和推荐用户
+http-response-jq ^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/(?:v2\/user\/followings\/followfeed|v4\/followfeed)\/?(?:\?|$) '. as $orig | try (def marked: . != null and . != false and . != 0 and . != "" and . != [] and . != {}; def paid: (.ads_info | marked) or (.ad_info | marked) or .model_type == "ad" or .is_ad == true; if (.data.items | type) == "array" then .data.items |= map(if type == "object" then select((paid or .model_type == "ads" or .model_type == "advertisement" or .recommend_reason == "recommend_user" or .recommend_reason == "ad") | not) else . end) else . end) catch $orig'
+# 详情页清理合作品牌和活动组件
+http-response-jq ^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/v2\/note\/widgets\/?(?:\?|$) '. as $orig | try (del(.data.cooperate_binds, .data.note_next_step)) catch $orig'
+
+# 仅过滤有广告标识的卡片，保留未知模板及交易操作
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get\/ '. as $o | try (if (.data.homeTopList | type) == "array" then .data.homeTopList |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idle\.home\.whale\.modulet\/ '. as $o | try (if (.data.container.sections | type) == "array" then .data.container.sections |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idle\.fun\.follow\.feed\.list\/ '. as $o | try (if (.data.sections | type) == "array" then .data.sections |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idlehome\.home\.community\/ '. as $o | try (if (.data.feedsList | type) == "array" then .data.feedsList |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idlehome\.home\.newitem\.page\/ '. as $o | try (if (.data.sections | type) == "array" then .data.sections |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD") or .data.clickParam.args.cardType == "banner") | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idle\.local\.home\.top\/ '. as $o | try (if (.data.data.components | type) == "array" then .data.data.components |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idlehome\.magic\.home\.page\.list\/ '. as $o | try (if (.data.topList | type) == "array" then .data.topList |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idle\.trade\.full\.info\/ '. as $o | try (if (.data.components | type) == "array" then .data.components |= map(. as $item | try (select(((.render == "adBanner" or .render == "advertisement" or .render == "adVO")) | not)) catch $item) else . end) catch $o'
+
+# 合并 isAliMaMaAD 和反馈字段判断，保留原搜索模板清理
+http-response-jq ^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\/ '. as $o | try (if (.data.resultList | type) == "array" then .data.resultList |= map(. as $item | try (.data.item.main.exContent as $e | select($e.isAliMaMaAD != true and $e.isAliMaMaAD != "true" and $e.dislikeFeedback.clickParam.args.bizType != "ad" and .data.template.name != "idlefish_search_card_category_select" and .data.template.name != "idlefish_search_spu_market_publish")) catch $item) else . end | del(.data.resultPrefixBar) | if (.data.topList | type) == "array" then .data.topList = [] else . end) catch $o'
+
+# 仅补充原脚本不匹配的连字符文件名和显式端口，且仅清空开屏媒体
+http-response-jq ^https:\/\/poplayer\.template\.alibaba\.com(?:\/[\w-]*-[\w-]*|:443\/[\w-]+)\.json(?:\?|$) '. as $o | try (if (.res.images | type) == "array" then .res.images = [] else . end | if (.res.videos | type) == "array" then .res.videos = [] else . end | if (.mainRes.images | type) == "array" then .mainRes.images = [] else . end) catch $o'
+http-response-jq ^https:\/\/guide-acs\.m\.taobao\.com:443\/gw\/mtop\.taobao\.cloudvideo\.video\.query(?:\/|\?|$) '. as $o | try (if (.data.resources | type) == "array" then .data.resources = [] | .data.duration = "0" else . end | if (.data.caches | type) == "array" then .data.caches = [] else . end) catch $o'
+http-response-jq ^https:\/\/guide-acs\.m\.taobao\.com:443\/gw\/mtop\.taobao\.wireless\.home\.splash\.awesome\.get(?:\/|\?|$) '. as $o | try ((.data.containers.splash_home_base.base.sections[]?.bizData."taobao-splash".data | arrays) |= map(.waitTime = 0 | .times = 0 | .hotStart = false | .coldStart = false | .imgUrl = "" | .videoUrl = "")) catch $o'
+
+# 其他编号可能包含业务配置，保留非广告字段
+http-response-jq ^https:\/\/s3plus\.meituan\.net(?::443)?\/ocean-blk-index\/index\/blk_conf_(?!73\.)\d+\.json(?:\?|$) '. as $o | try (if type == "object" then del(.ads, .splashAds, .adList, .data.ads, .data.splashAds, .data.adList) else . end) catch $o'
 
 [Script]
 虎扑广告清空 = type=http-request, pattern=^https:\/\/goblin\.hupu\.com\/(?:[^/?#]+\/)*interfaceAd\/getOther\/v\d+(?:\.\d+)*(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721, requires-body=false, timeout=5
@@ -65,6 +131,9 @@ http-response-jq ^https?:\/\/edith\.xiaohongshu\.com\/api\/sns\/v\d+\/(homefeed|
 值得买首页推荐 = type=http-response, pattern=^https?:\/\/homepage-api\.smzdm\.com\/v3\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
 值得买发布气泡 = type=http-response, pattern=^https?:\/\/article-api\.smzdm\.com\/publish\/get_bubble, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
 值得买钱包入口 = type=http-response, pattern=^https?:\/\/qianbao\.smzdm\.com\/v\d\/app\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
+小红书笔记与实况保存 = type=http-response, pattern=^https:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/(?:v1\/note\/(?:imagefeed|live_photo\/save)|v2\/note\/feed|v3\/note\/videofeed)\/?(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/xiaohongshu-adblock.js?v=20261230-1100, requires-body=true, max-size=2097152, timeout=5
+小红书视频保存 = type=http-response, pattern=^https:\/\/(?:edith|rec|www)\.xiaohongshu\.com(?::443)?\/api\/sns\/(?:v4\/note\/videofeed|v10\/note\/video\/save)\/?(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/xiaohongshu-adblock.js?v=20261230-1100, requires-body=true, max-size=2097152, timeout=5
+小红书评论实况保存 = type=http-response, pattern=^https:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/(?:v5\/note\/comment\/list|v1\/interaction\/comment\/video\/download)\/?(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/xiaohongshu-adblock.js?v=20261230-1100, requires-body=true, max-size=2097152, timeout=5
 
 [MITM]
-hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, bbs.mobileapi.hupu.com, games.mobileapi.hupu.com, edith.xiaohongshu.com, zoom.earth
+hostname = %APPEND% goblin.hupu.com, bbs.mobileapi.hupu.com, games.mobileapi.hupu.com, homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, zoom.earth, edith.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, www.xiaohongshu.com, ci.xiaohongshu.com, acs.m.goofish.com, g-acs.m.goofish.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, gw.alicdn.com, heic.alicdn.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, wmapi.meituan.com, video-dsp.pddpic.com

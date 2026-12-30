@@ -225,6 +225,11 @@ GOOFISH_HOME_SCRIPT = (
     f"商品信息流广告 = type=http-response, pattern={GOOFISH_HOME}, "
     "script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true"
 )
+GOOFISH_SEARCH = r"^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\/"
+GOOFISH_SEARCH_SCRIPT = (
+    f"搜索结果信息流广告 = type=http-response, pattern={GOOFISH_SEARCH}, "
+    "script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true"
+)
 GOOFISH_HOME_JQ = (
     'if (.data | type) == "object" then '
     'del(.data.widgetReturnDO, .data.bannerReturnDO) | .data.homeTopList = [] | '
@@ -333,6 +338,53 @@ def strip_date(text):
     return re.sub(r"^#!date=\d{4}-\d{2}-\d{2} \d{2}:\d{2}\n", "", cleaned, flags=re.M)
 
 
+def render_personal(names, stamp):
+    """合并本地片段，保留个人规则顺序和注释。"""
+    root = ROOT / "rules"
+    sections = {key: [] for key in SECTIONS}
+    hosts = {}
+    seen = set()
+    scripts = set()
+    if not names:
+        raise ValueError("个人规则清单不能为空")
+    for name in names:
+        if not re.fullmatch(r"[a-z0-9_-]+", name):
+            raise ValueError(f"无效个人分组: {name}")
+        source = (root / f"{name}.sgmodule").read_text(encoding="utf8")
+        hosts.update(dict.fromkeys(hostnames(source)))
+        parts = re.split(r"^\[([^\]]+)\]\s*$", source, flags=re.M)
+        if parts[0].strip() or len(parts) == 1:
+            raise ValueError(f"个人分组缺少分区: {name}")
+        for sec, body in zip(parts[1::2], parts[2::2]):
+            if sec == "MITM":
+                if not re.fullmatch(r"hostname = %APPEND% [a-z0-9., -]+", body.strip()):
+                    raise ValueError(f"无效解密配置: {name}")
+                continue
+            if sec not in sections:
+                raise ValueError(f"未知分区: {name} [{sec}]")
+            sections[sec].append(body.strip())
+        for sec, lines in split_sections(source).items():
+            for line in lines:
+                key, _ = rule_key(sec, line)
+                if key in seen:
+                    raise ValueError(f"个人规则重复或冲突: {name} {key}")
+                seen.add(key)
+                if sec == "Script":
+                    label = line.split(" = ", 1)[0]
+                    if label in scripts:
+                        raise ValueError(f"个人脚本重名: {label}")
+                    scripts.add(label)
+
+    header = (root / "header.txt").read_text(encoding="utf8").replace("{stamp}", stamp)
+    out = [header.rstrip()]
+    for sec, blocks in sections.items():
+        if blocks:
+            out.append(f"[{sec}]\n" + ("\n" if sec == "Script" else "\n\n").join(blocks))
+    if hosts:
+        out.append("[MITM]\nhostname = %APPEND% " + ", ".join(hosts))
+    return "\n\n".join(out) + "\n"
+
+
 def render(base, groups, updated_at=None):
     """以个人基线 adblock.sgmodule 为首，按原生分区合并精选规则并防重名/冲突。"""
     sections = split_sections(base)
@@ -352,6 +404,10 @@ def render(base, groups, updated_at=None):
         for entry in group["rules"]:
             sec, line = entry[1:].split("] ", 1)
             k, action = rule_key(sec, line)
+            # 原始搜索脚本仍参与上游指纹审核，仅在本地同路径 JQ 存在时跳过重复执行。
+            if (name == "闲鱼" and sec == "Script" and line == GOOFISH_SEARCH_SCRIPT
+                    and f"Body:{norm_pattern(GOOFISH_SEARCH)}" in base_keys):
+                continue
             if k in seen:
                 prev_action, prev_owner = seen[k]
                 if prev_owner == "个人基线":
@@ -548,7 +604,7 @@ def report(groups, lock, data, domains, problems, candidate, published, scripts,
         "",
         f"待审核项 {len(problems)} 项 · 需核查域名 {risks} 个 · 脚本基线差异 {len(changed_scripts)} 项",
         "",
-        f"本次上游精选 {mitm_groups} 个高频 MITM 分组 + {domain_groups} 个零 MITM 纯域名分组（另含个人基线 3 个主力应用），"
+        f"本次上游精选 {mitm_groups} 个高频 MITM 分组 + {domain_groups} 个零 MITM 纯域名分组（另含个人规则），"
         f"共 {sum(len(g['rules']) for g in groups.values())} 条上游输入规则。"
         f"合并模块共含 {len(mitm_list)} 个 MITM 主机，其中 {sum('*' in h for h in mitm_list)} 个通配符。",
         "",
@@ -595,7 +651,7 @@ def report(groups, lock, data, domains, problems, candidate, published, scripts,
         "",
         "## 精选分组明细",
         "",
-        "仅统计上游精选输入；个人基线（什么值得买、虎扑、小红书、12306 直连）始终位于模块顶部优先生效。",
+        "仅统计上游精选输入；个人基线（按 config/apps.json 的 personal 顺序合并）始终位于模块顶部优先生效。",
         "",
         "| 分组 | 模式 | MITM 域名数 | 输入规则 | 模块保留 | 分区构成 |",
         "|---|---|---:|---:|---:|---|",
@@ -627,7 +683,13 @@ def validate_scripts(module_text, offline):
     def check_one(url):
         if not url.startswith(ALLOWED_SCRIPT_PREFIXES):
             raise ValueError(f"非白名单脚本地址: {url}")
-        js = fetch(url, ROOT / ".private", offline)
+        # 发布前离线验证本仓库脚本，联网构建仍检查实际订阅地址。
+        local = re.fullmatch(re.escape(RAW + "lh0410/shadowrocket-config/main/scripts/") +
+                             r"([a-z0-9-]+-adblock\.js)(?:\?v=[\w-]+)?", url)
+        if offline and local:
+            js = (ROOT / "scripts" / local[1]).read_text(encoding="utf8")
+        else:
+            js = fetch(url, ROOT / ".private", offline)
         if "$done" not in js and "function" not in js:
             raise ValueError(f"脚本内容异常 {url}")
         return digest(js)
@@ -641,7 +703,10 @@ def build(offline=False, approve=False):
     domains = check_sources(data)
     apps = json.loads(CONFIG.read_text(encoding="utf8"))
     groups = select(data, apps)
-    base = BASE.read_text(encoding="utf8")
+    previous = BASE.read_text(encoding="utf8") if BASE.exists() else ""
+    base = render_personal(apps["personal"], extract_date(previous) or beijing_now())
+    if strip_date(base) != strip_date(previous):
+        base = render_personal(apps["personal"], beijing_now())
     lock = {} if not LOCK.exists() and approve else json.loads(LOCK.read_text(encoding="utf8"))
     old_scripts = {} if not SCRIPT_LOCK.exists() and approve else json.loads(SCRIPT_LOCK.read_text(encoding="utf8"))
 
@@ -660,6 +725,7 @@ def build(offline=False, approve=False):
     if candidate:
         if not all(x in candidate for x in split_sections(base).get("Script", [])):
             raise ValueError("个人基线自定义脚本丢失")
+        write(BASE, base)
         write(TARGET, candidate)
         write(LOCK, json.dumps(manifest(groups), ensure_ascii=False, indent=2) + "\n")
         if approve or not SCRIPT_LOCK.exists():

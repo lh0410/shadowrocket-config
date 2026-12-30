@@ -4,7 +4,7 @@
 
 待审核项 0 项 · 需核查域名 0 个 · 脚本基线差异 0 项
 
-本次上游精选 11 个高频 MITM 分组 + 3 个零 MITM 纯域名分组（另含个人基线 3 个主力应用），共 148 条上游输入规则。合并模块共含 40 个 MITM 主机，其中 0 个通配符。
+本次上游精选 11 个高频 MITM 分组 + 3 个零 MITM 纯域名分组（另含个人规则），共 148 条上游输入规则。合并模块共含 47 个 MITM 主机，其中 0 个通配符。
 
 [最近执行记录及时间](https://github.com/lh0410/shadowrocket-config/actions/workflows/adblock.yml) · 静态检查不代表手机实际命中。
 
@@ -27,13 +27,13 @@
 
 ## 精选分组明细
 
-仅统计上游精选输入；个人基线（什么值得买、虎扑、小红书、12306 直连）始终位于模块顶部优先生效。
+仅统计上游精选输入；个人基线（按 config/apps.json 的 personal 顺序合并）始终位于模块顶部优先生效。
 
 | 分组 | 模式 | MITM 域名数 | 输入规则 | 模块保留 | 分区构成 |
 |---|---|---:|---:|---:|---|
 | 高德地图 | MITM | 2 | 14 | 12 | Rule:11 / URL Rewrite:2 / Map Local:1 |
 | 微信公众号 | MITM | 1 | 2 | 2 | Body Rewrite:1 / Map Local:1 |
-| 闲鱼 | MITM | 2 | 24 | 24 | Rule:2 / URL Rewrite:1 / Body Rewrite:9 / Map Local:6 / Script:6 |
+| 闲鱼 | MITM | 2 | 24 | 23 | Rule:2 / URL Rewrite:1 / Body Rewrite:9 / Map Local:6 / Script:6 |
 | 淘宝 | MITM | 3 | 43 | 40 | Rule:32 / Map Local:9 / Script:2 |
 | 盒马 | MITM | 2 | 7 | 7 | URL Rewrite:1 / Map Local:5 / Script:1 |
 | 拼多多 | MITM | 3 | 3 | 3 | URL Rewrite:1 / Body Rewrite:1 / Map Local:1 |
@@ -50,10 +50,10 @@
 
 | 来源 | 文件标注时间 | 读取状态 |
 |---|---|---|
-| [奶思](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Shadowrocket/module/blockAds.srmodule) | 2026-12-27 17:03:55 | 下载成功 |
-| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-30 08:57:35 | 下载成功 |
+| [奶思](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Shadowrocket/module/blockAds.srmodule) | 2026-12-27 17:03:55 | 缓存 |
+| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-30 08:57:35 | 缓存 |
 
-共校验 8 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。
+共校验 9 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。
 
 <details><summary>脚本 SHA-256 前 12 位</summary>
 
@@ -64,6 +64,7 @@
 - [goofish.js](https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js) `d76d0a65d975`
 - [12306.js](https://raw.githubusercontent.com/kokoryh/Script/master/js/12306.js) `676fe9278429`
 - [hupu-adblock.js?v=20261229-1721](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/hupu-adblock.js?v=20261229-1721) `dd233d951fc6`
+- [xiaohongshu-adblock.js?v=20261230-1100](https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/xiaohongshu-adblock.js?v=20261230-1100) `d7cf6a636c38`
 - [freshippo.js](https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/freshippo.js) `55a130b6c1ec`
 
 </details>

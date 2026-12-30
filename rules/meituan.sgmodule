@@ -1,0 +1,15 @@
+[Map Local]
+# 补充无参数、显式端口和带签名的 ZIP，避开原有匹配范围
+^https?:\/\/wmapi\.meituan\.com(?:\/api\/v7\/(?:loadInfo|openscreen|startpicture)\/?$|:(?:80|443)\/api\/v7\/(?:loadInfo|openscreen|startpicture)\/?(?:\?|$)) data-type=text data="{}" header="Content-Type:application/json"
+^https:\/\/s3plus\.meituan\.net(?::443)?\/v1\/mss_\w+\/(?:brandcpt-vedio|waimai-alita)\/\w+\.zip\? data-type=text data="{}" header="Content-Type:application/json"
+^https:\/\/s3plus\.meituan\.net:443\/v1\/mss_\w+\/(?:brandcpt-vedio|waimai-alita)\/\w+\.zip$ data-type=text data="{}" header="Content-Type:application/json"
+^https:\/\/flowplus\.meituan\.net:443\/v1\/mss_\w+\/linglong\/\d+\.jpg data-type=tiny-gif
+^https:\/\/img\.meituan\.net:443\/bizad\/bizad_brandCpt_\d+\.jpg data-type=tiny-gif
+^https:\/\/s3plus\.meituan\.net:443\/ocean-blk-index\/index\/blk_conf_73\.json data-type=text data="{}" header="Content-Type:application/json"
+
+[Body Rewrite]
+# 其他编号可能包含业务配置，保留非广告字段
+http-response-jq ^https:\/\/s3plus\.meituan\.net(?::443)?\/ocean-blk-index\/index\/blk_conf_(?!73\.)\d+\.json(?:\?|$) '. as $o | try (if type == "object" then del(.ads, .splashAds, .adList, .data.ads, .data.splashAds, .data.adList) else . end) catch $o'
+
+[MITM]
+hostname = %APPEND% img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, wmapi.meituan.com

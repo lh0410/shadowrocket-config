@@ -1,0 +1,6 @@
+[Map Local]
+# 只匹配营销视频目录，商品视频和普通图片不处理
+^https:\/\/video-dsp\.pddpic\.com(?::443)?\/market-dsp-video\/ data-type=text data="" status-code=404
+
+[MITM]
+hostname = %APPEND% video-dsp.pddpic.com

@@ -1,0 +1,14 @@
+[Map Local]
+# 飞猪开屏资源
+^https:\/\/acs\.m\.taobao\.com(?::443)?\/gw\/mtop\.fliggy\.crm\.screen\.(?:allresource|predict)(?:\/|\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+# 只处理竖屏开屏规格及指定缩放参数，不拦截整站 CDN
+^https:\/\/(?:gw|heic)\.alicdn\.com(?::443)?\/imgextra\/i\d\/\d*\/?[\w!]+-\d-(?:octopus|tps)-(?:1080-(?:1920|2160|2340|2400)|1125-2436)\.(?:jpg|png)_(?:1\d{3}|9\d{2})x(?:\d|1\d{3}|9\d{2})q[59]0(?:\.(?:jpg|webp|heic))?(?:\?|$) data-type=tiny-gif
+
+[Body Rewrite]
+# 仅补充原脚本不匹配的连字符文件名和显式端口，且仅清空开屏媒体
+http-response-jq ^https:\/\/poplayer\.template\.alibaba\.com(?:\/[\w-]*-[\w-]*|:443\/[\w-]+)\.json(?:\?|$) '. as $o | try (if (.res.images | type) == "array" then .res.images = [] else . end | if (.res.videos | type) == "array" then .res.videos = [] else . end | if (.mainRes.images | type) == "array" then .mainRes.images = [] else . end) catch $o'
+http-response-jq ^https:\/\/guide-acs\.m\.taobao\.com:443\/gw\/mtop\.taobao\.cloudvideo\.video\.query(?:\/|\?|$) '. as $o | try (if (.data.resources | type) == "array" then .data.resources = [] | .data.duration = "0" else . end | if (.data.caches | type) == "array" then .data.caches = [] else . end) catch $o'
+http-response-jq ^https:\/\/guide-acs\.m\.taobao\.com:443\/gw\/mtop\.taobao\.wireless\.home\.splash\.awesome\.get(?:\/|\?|$) '. as $o | try ((.data.containers.splash_home_base.base.sections[]?.bizData."taobao-splash".data | arrays) |= map(.waitTime = 0 | .times = 0 | .hotStart = false | .coldStart = false | .imgUrl = "" | .videoUrl = "")) catch $o'
+
+[MITM]
+hostname = %APPEND% acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, gw.alicdn.com, heic.alicdn.com

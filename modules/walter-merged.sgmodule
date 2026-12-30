@@ -1,6 +1,6 @@
 #!name=walter去广告（精选合并）
-#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。（更新：2026-12-29 17:22）
-#!date=2026-12-29 17:22
+#!desc=个人规则优先，奶思原生精简高频主力应用。启用前停用旧版及其他去广告模块。（更新：2026-12-30 11:09）
+#!date=2026-12-30 11:09
 # 自动生成，来源及署名见 adblock-report.md。奶思 fmz200、怎么肥事、zirawell、ishowshu、kokoryh、lh0410。
 # 奶思规则与什么值得买规则沿用 GPL-3.0，见 licenses/fmz200-wool_scripts-GPL-3.0.txt。
 
@@ -13,6 +13,12 @@ DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
 DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT
 DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT
 DOMAIN,sdk.adhuanxiao.com,REJECT
+DOMAIN,lf-ad-ies.bytecdn.cn,REJECT
+DOMAIN,miniapp-ad.cdn.bcebos.com,REJECT
+DOMAIN,iad.g.163.com,REJECT
+DOMAIN,adx.zuoyebang.com,REJECT
+DOMAIN,xadsmartget.adgain.cn,REJECT
+DOMAIN,ad.aggrxinc.com,REJECT
 DOMAIN,aaid.uyunad.com,REJECT
 DOMAIN,acs4baichuan.m.taobao.com,REJECT
 DOMAIN,adashxgc.ut.taobao.com,REJECT
@@ -178,6 +184,20 @@ DOMAIN,httpdns.music.163.com,REJECT
 
 [Map Local]
 ^https?:\/\/haojia\.m\.smzdm\.com\/detail_modul\/other_modul\? data-type=text data="{}" header="Content-Type:application/json"
+^https:\/\/ci\.xiaohongshu\.com(?::443)?\/system_config\/watermark(?:[/?]|$) data-type=tiny-gif status-code=200
+^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/v1\/surprisebox\/get_style\/?(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/www\.xiaohongshu\.com(?::443)?\/api\/marketing\/box\/trigger\/?(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/www\.xiaohongshu\.com(?::443)?\/api\/sns\/v1\/ads\/resource\/?(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idle\.local\.near\.by\.corner\.info\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https:\/\/acs\.m\.taobao\.com(?::443)?\/gw\/mtop\.fliggy\.crm\.screen\.(?:allresource|predict)(?:\/|\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https:\/\/(?:gw|heic)\.alicdn\.com(?::443)?\/imgextra\/i\d\/\d*\/?[\w!]+-\d-(?:octopus|tps)-(?:1080-(?:1920|2160|2340|2400)|1125-2436)\.(?:jpg|png)_(?:1\d{3}|9\d{2})x(?:\d|1\d{3}|9\d{2})q[59]0(?:\.(?:jpg|webp|heic))?(?:\?|$) data-type=tiny-gif
+^https?:\/\/wmapi\.meituan\.com(?:\/api\/v7\/(?:loadInfo|openscreen|startpicture)\/?$|:(?:80|443)\/api\/v7\/(?:loadInfo|openscreen|startpicture)\/?(?:\?|$)) data-type=text data="{}" header="Content-Type:application/json"
+^https:\/\/s3plus\.meituan\.net(?::443)?\/v1\/mss_\w+\/(?:brandcpt-vedio|waimai-alita)\/\w+\.zip\? data-type=text data="{}" header="Content-Type:application/json"
+^https:\/\/s3plus\.meituan\.net:443\/v1\/mss_\w+\/(?:brandcpt-vedio|waimai-alita)\/\w+\.zip$ data-type=text data="{}" header="Content-Type:application/json"
+^https:\/\/flowplus\.meituan\.net:443\/v1\/mss_\w+\/linglong\/\d+\.jpg data-type=tiny-gif
+^https:\/\/img\.meituan\.net:443\/bizad\/bizad_brandCpt_\d+\.jpg data-type=tiny-gif
+^https:\/\/s3plus\.meituan\.net:443\/ocean-blk-index\/index\/blk_conf_73\.json data-type=text data="{}" header="Content-Type:application/json"
+^https:\/\/video-dsp\.pddpic\.com(?::443)?\/market-dsp-video\/ data-type=text data="" status-code=404
 # 高德地图
 ^https?:\/\/m5\.amap\.com\/ws\/shield\/dsp\/app\/startup\/init\? data-type=text data="{}" header="Content-Type:application/json"
 # 微信公众号
@@ -255,7 +275,26 @@ DOMAIN,httpdns.music.163.com,REJECT
 
 [Body Rewrite]
 http-response ^https:\/\/zoom\.earth\/[^.?#\s]*(?:\?.*)?$ (<body)(\s)class="mobile-footer"(>\s*<main\sclass=") $1$3ui-ad-none$2
-http-response-jq ^https?:\/\/edith\.xiaohongshu\.com\/api\/sns\/v\d+\/(homefeed|localfeed) '.data |= map(select(.type == "normal"))'
+http-response-jq ^https?:\/\/(?:edith|rec)\.xiaohongshu\.com(?::443)?\/api\/sns\/v\d+\/(?:homefeed|localfeed)\/?(?:\?|$) '. as $orig | try (def marked: . != null and . != false and . != 0 and . != "" and . != [] and . != {}; def paid: (.ads_info | marked) or (.ad_info | marked) or .model_type == "ad" or .is_ad == true; if (.data | type) == "array" then .data |= map(select(type == "object") | select(.type == "normal" and .model_type != "live_v2" and (paid | not) and (.card_icon | marked | not) and .has_related_goods != true and ((.note_attributes | arrays | index("goods")) // null) == null) | del(.related_ques)) else . end) catch $orig'
+http-response-jq ^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/v1\/system_service\/config\/?(?:\?|$) '. as $orig | try (del(.data.splash)) catch $orig'
+http-response-jq ^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/v2\/system_service\/splash_config\/?(?:\?|$) '. as $orig | try (if (.data.ads_groups | type) == "array" then .data.ads_groups = [] else . end) catch $orig'
+http-response-jq ^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/v1\/search\/banner_list\/?(?:\?|$) '. as $orig | try (if (.data | type) == "array" then .data = [] elif (.data | type) == "object" then .data = {} else . end) catch $orig'
+http-response-jq ^https?:\/\/(?:edith|so)\.xiaohongshu\.com(?::443)?\/api\/sns\/v10\/search\/notes\/?(?:\?|$) '. as $orig | try (def marked: . != null and . != false and . != 0 and . != "" and . != [] and . != {}; def paid: (.ads_info | marked) or (.ad_info | marked) or .model_type == "ad" or .is_ad == true; if (.data.items | type) == "array" then .data.items |= map(if type == "object" then select((paid or .model_type == "ads" or .model_type == "advertisement") | not) else . end) else . end) catch $orig'
+http-response-jq ^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/(?:v2\/user\/followings\/followfeed|v4\/followfeed)\/?(?:\?|$) '. as $orig | try (def marked: . != null and . != false and . != 0 and . != "" and . != [] and . != {}; def paid: (.ads_info | marked) or (.ad_info | marked) or .model_type == "ad" or .is_ad == true; if (.data.items | type) == "array" then .data.items |= map(if type == "object" then select((paid or .model_type == "ads" or .model_type == "advertisement" or .recommend_reason == "recommend_user" or .recommend_reason == "ad") | not) else . end) else . end) catch $orig'
+http-response-jq ^https?:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/v2\/note\/widgets\/?(?:\?|$) '. as $orig | try (del(.data.cooperate_binds, .data.note_next_step)) catch $orig'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get\/ '. as $o | try (if (.data.homeTopList | type) == "array" then .data.homeTopList |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idle\.home\.whale\.modulet\/ '. as $o | try (if (.data.container.sections | type) == "array" then .data.container.sections |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idle\.fun\.follow\.feed\.list\/ '. as $o | try (if (.data.sections | type) == "array" then .data.sections |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idlehome\.home\.community\/ '. as $o | try (if (.data.feedsList | type) == "array" then .data.feedsList |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idlehome\.home\.newitem\.page\/ '. as $o | try (if (.data.sections | type) == "array" then .data.sections |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD") or .data.clickParam.args.cardType == "banner") | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idle\.local\.home\.top\/ '. as $o | try (if (.data.data.components | type) == "array" then .data.data.components |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idlehome\.magic\.home\.page\.list\/ '. as $o | try (if (.data.topList | type) == "array" then .data.topList |= map(. as $item | try (select(((.isAd == true or .data.isAd == true or .data.bizType == "AD" or .template.cardEnum == "ads" or .data.clickParam.args.cardType == "mamaAD")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/acs\.m\.goofish\.com(?::443)?\/gw\/mtop\.taobao\.idle\.trade\.full\.info\/ '. as $o | try (if (.data.components | type) == "array" then .data.components |= map(. as $item | try (select(((.render == "adBanner" or .render == "advertisement" or .render == "adVO")) | not)) catch $item) else . end) catch $o'
+http-response-jq ^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\/ '. as $o | try (if (.data.resultList | type) == "array" then .data.resultList |= map(. as $item | try (.data.item.main.exContent as $e | select($e.isAliMaMaAD != true and $e.isAliMaMaAD != "true" and $e.dislikeFeedback.clickParam.args.bizType != "ad" and .data.template.name != "idlefish_search_card_category_select" and .data.template.name != "idlefish_search_spu_market_publish")) catch $item) else . end | del(.data.resultPrefixBar) | if (.data.topList | type) == "array" then .data.topList = [] else . end) catch $o'
+http-response-jq ^https:\/\/poplayer\.template\.alibaba\.com(?:\/[\w-]*-[\w-]*|:443\/[\w-]+)\.json(?:\?|$) '. as $o | try (if (.res.images | type) == "array" then .res.images = [] else . end | if (.res.videos | type) == "array" then .res.videos = [] else . end | if (.mainRes.images | type) == "array" then .mainRes.images = [] else . end) catch $o'
+http-response-jq ^https:\/\/guide-acs\.m\.taobao\.com:443\/gw\/mtop\.taobao\.cloudvideo\.video\.query(?:\/|\?|$) '. as $o | try (if (.data.resources | type) == "array" then .data.resources = [] | .data.duration = "0" else . end | if (.data.caches | type) == "array" then .data.caches = [] else . end) catch $o'
+http-response-jq ^https:\/\/guide-acs\.m\.taobao\.com:443\/gw\/mtop\.taobao\.wireless\.home\.splash\.awesome\.get(?:\/|\?|$) '. as $o | try ((.data.containers.splash_home_base.base.sections[]?.bizData."taobao-splash".data | arrays) |= map(.waitTime = 0 | .times = 0 | .hotStart = false | .coldStart = false | .imgUrl = "" | .videoUrl = "")) catch $o'
+http-response-jq ^https:\/\/s3plus\.meituan\.net(?::443)?\/ocean-blk-index\/index\/blk_conf_(?!73\.)\d+\.json(?:\?|$) '. as $o | try (if type == "object" then del(.ads, .splashAds, .adList, .data.ads, .data.splashAds, .data.adList) else . end) catch $o'
 # 微信公众号
 http-response ^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad advertisement fmz200
 # 闲鱼
@@ -297,6 +336,9 @@ http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post
 值得买首页推荐 = type=http-response, pattern=^https?:\/\/homepage-api\.smzdm\.com\/v3\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
 值得买发布气泡 = type=http-response, pattern=^https?:\/\/article-api\.smzdm\.com\/publish\/get_bubble, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
 值得买钱包入口 = type=http-response, pattern=^https?:\/\/qianbao\.smzdm\.com\/v\d\/app\/home, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js, requires-body=true, timeout=60
+小红书笔记与实况保存 = type=http-response, pattern=^https:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/(?:v1\/note\/(?:imagefeed|live_photo\/save)|v2\/note\/feed|v3\/note\/videofeed)\/?(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/xiaohongshu-adblock.js?v=20261230-1100, requires-body=true, max-size=2097152, timeout=5
+小红书视频保存 = type=http-response, pattern=^https:\/\/(?:edith|rec|www)\.xiaohongshu\.com(?::443)?\/api\/sns\/(?:v4\/note\/videofeed|v10\/note\/video\/save)\/?(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/xiaohongshu-adblock.js?v=20261230-1100, requires-body=true, max-size=2097152, timeout=5
+小红书评论实况保存 = type=http-response, pattern=^https:\/\/edith\.xiaohongshu\.com(?::443)?\/api\/sns\/(?:v5\/note\/comment\/list|v1\/interaction\/comment\/video\/download)\/?(?:\?|$), script-path=https://raw.githubusercontent.com/lh0410/shadowrocket-config/main/scripts/xiaohongshu-adblock.js?v=20261230-1100, requires-body=true, max-size=2097152, timeout=5
 # 闲鱼
 闲鱼_1e044efb09 = type=http-response, pattern=^https:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\/, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true
 # 闲鱼
@@ -305,8 +347,6 @@ http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post
 闲鱼_a297037737 = type=http-response, pattern=^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.circle\.list\/1\.0, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true
 # 闲鱼
 闲鱼_d179e8fdc6 = type=http-response, pattern=^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.nearby\.itemdetail\.enter\/1\.0, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true
-# 闲鱼
-闲鱼_d3960a2648 = type=http-response, pattern=^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\/, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true
 # 闲鱼
 闲鱼_49fc4777e5 = type=http-response, pattern=^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.flow\.plat\.section, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true
 # 淘宝
@@ -339,4 +379,4 @@ http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post
 12306_0dca21eb10 = type=http-request, pattern=^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList, script-path=https://raw.githubusercontent.com/kokoryh/Script/master/js/12306.js, requires-body=true, timeout=60
 
 [MITM]
-hostname = %APPEND% homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, goblin.hupu.com, bbs.mobileapi.hupu.com, games.mobileapi.hupu.com, edith.xiaohongshu.com, zoom.earth, m5.amap.com, amap-aos-info-nogw.amap.com, mp.weixin.qq.com, acs.m.goofish.com, g-acs.m.goofish.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs-m.freshippo.com, api.pinduoduo.com, api.yangkeduo.com, mobile.yangkeduo.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, wmapi.meituan.com, home.mi.com, res.xiaojukeji.com, common.diditaxi.com.cn, hd.xiaojukeji.com, freight.xiaojukeji.com, daijia.kuaidadi.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, m.client.10010.com, res.mall.10010.cn, ad.12306.cn
+hostname = %APPEND% goblin.hupu.com, bbs.mobileapi.hupu.com, games.mobileapi.hupu.com, homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, zoom.earth, edith.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, www.xiaohongshu.com, ci.xiaohongshu.com, acs.m.goofish.com, g-acs.m.goofish.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, gw.alicdn.com, heic.alicdn.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, wmapi.meituan.com, video-dsp.pddpic.com, m5.amap.com, amap-aos-info-nogw.amap.com, mp.weixin.qq.com, acs-m.freshippo.com, api.pinduoduo.com, api.yangkeduo.com, mobile.yangkeduo.com, home.mi.com, res.xiaojukeji.com, common.diditaxi.com.cn, hd.xiaojukeji.com, freight.xiaojukeji.com, daijia.kuaidadi.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, m.client.10010.com, res.mall.10010.cn, ad.12306.cn

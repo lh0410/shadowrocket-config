@@ -1,4 +1,5 @@
 {
+  "personal": ["jd", "12306", "hupu", "common", "smzdm", "zoomearth", "xiaohongshu", "goofish", "taobao", "meituan", "pinduoduo"],
   "mitm": {
     "高德地图": "m5.amap.com amap-aos-info-nogw.amap.com",
     "微信公众号": "mp.weixin.qq.com",

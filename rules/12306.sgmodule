@@ -1,0 +1,3 @@
+[Rule]
+# 12306 广告接口放行（避免主配置 AdRules 整域拦截，交由脚本秒回无广告结构）
+DOMAIN,ad.12306.cn,DIRECT
