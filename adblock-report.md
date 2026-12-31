@@ -52,7 +52,7 @@
 |---|---|---|
 | [ukix 京东](https://raw.githubusercontent.com/Reukix/ukix/main/Script/JD.sgmodule) | 2026-11-16 | 下载成功 |
 | [奶思](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Shadowrocket/module/blockAds.srmodule) | 2026-12-27 17:03:55 | 下载成功 |
-| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-30 12:35:20 | 下载成功 |
+| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2026-12-31 07:10:49 | 下载成功 |
 
 共校验 10 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。
 
