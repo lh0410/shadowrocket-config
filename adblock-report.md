@@ -1,8 +1,8 @@
 # Walter 去广告检查报告
 
-**构建通过，模块内容未变化**
+**审核未通过，保留上次发布版**
 
-待审核项 0 项 · 需核查域名 0 个 · 脚本基线差异 0 项
+待审核项 4 项 · 需核查域名 0 个 · 脚本基线差异 2 项
 
 本次上游精选 12 个高频 MITM 分组 + 2 个零 MITM 纯域名分组（另含个人规则），共 154 条上游输入规则。合并模块共含 48 个 MITM 主机，其中 0 个通配符。
 
@@ -10,11 +10,15 @@
 
 ## 需要留意
 
-没有分组、规则或脚本指纹告警。
+- 京东 已批准规则被移除、替换或重排（移除 1 条）
+- 京东 新规则待审核 01d4e1144fc2 [Script] jd-adblock = type=http-response, pattern=(?i)^https:\/\/api\.m\.jd\.com(?::443)?\/client\.action(?:\?｜$), script-path=https://raw.githubusercontent.com
+- 脚本指纹变化 jd.js?v=a8c2ac0c50f1: a8c2ac0c50f1 → 无，请核对源码
+- 脚本指纹变化 jd.js?v=e906aa1f9ccd: 无 → e906aa1f9ccd，请核对源码
 
 ## 与已批准规则相比
 
-规则指纹、顺序及各组主机列表未变化。
+- 京东 新增或修改 [Script] jd-adblock = type=http-response, pattern=(?i)^https:\/\/api\.m\.jd\.com(?::443)?\/client\.action(?:\?｜$), script-path=https://raw.githubusercontent.com
+- 京东 移除或替换旧规则 22323469cdf4
 
 ## AdRules 域名重叠
 
@@ -50,15 +54,15 @@
 
 | 来源 | 文件标注时间 | 读取状态 |
 |---|---|---|
-| [ukix 京东](https://raw.githubusercontent.com/Reukix/ukix/main/Script/JD.sgmodule) | 2026-11-16 | 下载成功 |
+| [ukix 京东](https://raw.githubusercontent.com/Reukix/ukix/main/Script/JD.sgmodule) | 2027-01-02 | 下载成功 |
 | [奶思](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Shadowrocket/module/blockAds.srmodule) | 2026-12-27 17:03:55 | 下载成功 |
-| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2027-01-01 07:01:46 | 下载成功 |
+| [AdRules](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt) | 2027-01-02 07:07:21 | 下载成功 |
 
 共校验 10 个远程脚本的 SHA-256 指纹（换行标准化后文本）。任意指纹变化都会阻断自动发布并报错提醒，需人工核对源码后更新基线。
 
 <details><summary>脚本 SHA-256 前 12 位</summary>
 
-- [jd.js?v=a8c2ac0c50f1](https://raw.githubusercontent.com/Reukix/ukix/refs/heads/main/js/adblock/jd.js?v=a8c2ac0c50f1) `a8c2ac0c50f1`
+- [jd.js?v=e906aa1f9ccd](https://raw.githubusercontent.com/Reukix/ukix/refs/heads/main/js/adblock/jd.js?v=e906aa1f9ccd) `e906aa1f9ccd`
 - [didiAds.js](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/didi/didiAds.js) `c4f17a8ca8b2`
 - [myBlockAds.js](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/myBlockAds.js) `4cf621004248`
 - [Smzdm.js](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/smzdm/Smzdm.js) `611b9fa8cb10`
